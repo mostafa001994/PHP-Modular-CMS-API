@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Modules;
 
 use App\Core\Application;
+use App\Core\Http\Router;
 use RuntimeException;
 
 class ModuleManager
@@ -12,6 +13,8 @@ class ModuleManager
     private array $modules = [];
 
     private bool $loaded = false;
+
+    private bool $routesRegistered = false;
 
     public function __construct(
         private readonly Application $app
@@ -83,14 +86,61 @@ class ModuleManager
                 $this->app->registerProvider($providerClass);
             }
 
+            $routesFile = $module['routes'] ?? null;
+
+            if (
+                $routesFile !== null
+                && !is_string($routesFile)
+            ) {
+                throw new RuntimeException(
+                    "Invalid routes configuration for module {$name}."
+                );
+            }
+
             $this->modules[$name] = [
                 'name' => $name,
                 'path' => dirname($moduleFile),
                 'providers' => $providers,
+                'routes' => $routesFile,
             ];
         }
 
         $this->loaded = true;
+    }
+
+    public function registerRoutes(Router $router): void
+    {
+        if ($this->routesRegistered) {
+            return;
+        }
+
+        $this->registerModules();
+
+        foreach ($this->modules as $module) {
+            $routesFile = $module['routes'];
+
+            if ($routesFile === null) {
+                continue;
+            }
+
+            if (!is_file($routesFile)) {
+                throw new RuntimeException(
+                    "Routes file not found for module {$module['name']}: {$routesFile}"
+                );
+            }
+
+            $registerRoutes = require $routesFile;
+
+            if (!is_callable($registerRoutes)) {
+                throw new RuntimeException(
+                    "Invalid routes file for module {$module['name']}: {$routesFile}"
+                );
+            }
+
+            $registerRoutes($router);
+        }
+
+        $this->routesRegistered = true;
     }
 
     public function all(): array

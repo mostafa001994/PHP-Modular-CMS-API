@@ -12,4 +12,6 @@ return [
     'providers' => [
         UserServiceProvider::class,
     ],
+
+    'routes' => __DIR__ . '/Routes/api.php',
 ];
