@@ -16,5 +16,16 @@ with a modular architecture and RESTful API approach.
 ## Project Structure
 
 ```text
-public/
-└── index.php
+PHP-Modular-CMS-API/
+│
+├── bootstrap/
+│   └── app.php
+│
+├── config/
+│   └── app.php
+│
+├── public/
+│   └── index.php
+│
+├── .gitignore
+└── README.md
