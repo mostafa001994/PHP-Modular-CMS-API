@@ -26,7 +26,8 @@ PHP-Modular-CMS-API/
 │
 ├── core/
 │   └── Http/
-│       └── JsonResponse.php
+│       ├── JsonResponse.php
+│       └── Request.php
 │
 ├── public/
 │   └── index.php
