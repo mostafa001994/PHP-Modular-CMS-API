@@ -149,7 +149,7 @@ class ModuleManager
                 );
             }
 
-            $registerRoutes($router);
+            $registerRoutes($router, $this->app);
         }
 
         $this->routesRegistered = true;
