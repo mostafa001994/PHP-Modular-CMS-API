@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Core\Http\JsonResponse;
+
 // Bootstrap application
 $config = require dirname(__DIR__) . '/bootstrap/app.php';
 
-// Set response headers
-header('Content-Type: application/json; charset=utf-8');
+// Load HTTP response class
+require_once dirname(__DIR__) . '/core/Http/JsonResponse.php';
 
-// Set HTTP status code
-http_response_code(200);
-
-// API response
-$response = [
+// Send API response
+JsonResponse::send([
     'success' => true,
 
     'message' => 'API is running.',
@@ -22,9 +21,4 @@ $response = [
         'version' => $config['version'],
         'environment' => $config['environment'],
     ],
-];
-
-echo json_encode(
-    $response,
-    JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
-);
+]);
