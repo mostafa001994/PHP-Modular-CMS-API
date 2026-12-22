@@ -1,0 +1,35 @@
+# Environment
+.env
+.env.
+!.env.example
+
+# Dependencies
+vendor
+
+# Logs
+.log
+logs
+
+# Cache
+cache
+tmp
+
+# Uploads
+uploads
+
+# Local configuration
+configlocal.php
+
+# IDE
+.idea
+.vscode
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+.tmp
+.bak
+.swp
