@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\User\Services;
 
+use App\Modules\User\DTOs\CreateUserDTO;
+use App\Modules\User\DTOs\UpdateUserDTO;
+use App\Modules\User\DTOs\UserFilterDTO;
 use App\Modules\User\Models\User;
 use InvalidArgumentException;
 use RuntimeException;
@@ -40,11 +43,11 @@ class UserService
     }
 
     // Create a new user.
-
-    // Create a new user.
-    public function create(array $data): User
+    public function create(CreateUserDTO $dto): User
     {
-        $mobile = trim((string) ($data['mobile'] ?? ''));
+        $data = $dto->toArray();
+
+        $mobile = trim($dto->mobile);
 
         if ($this->mobileExists($mobile)) {
             throw new InvalidArgumentException(
@@ -52,30 +55,37 @@ class UserService
             );
         }
 
-        if (!empty($data['email'])) {
-            if ($this->emailExists((string) $data['email'])) {
+        if ($dto->email !== null && $dto->email !== '') {
+            if ($this->emailExists($dto->email)) {
                 throw new InvalidArgumentException(
                     'This email address is already registered.'
                 );
             }
         }
 
+        $data['mobile'] = $mobile;
+
         return $this->userModel->create($data);
     }
 
-
     // Update an existing user.
-    public function update(int|string $id, array $data): User
-    {
+    public function update(
+        int|string $id,
+        UpdateUserDTO $dto
+    ): User {
         $user = $this->findById($id);
 
         if ($user === null) {
             throw new RuntimeException('User not found.');
         }
 
+        $data = $dto->toArray();
+
         if (isset($data['mobile'])) {
+            $data['mobile'] = trim($data['mobile']);
+
             $existingUser = $this->findByMobile(
-                (string) $data['mobile']
+                $data['mobile']
             );
 
             if (
@@ -88,10 +98,12 @@ class UserService
             }
         }
 
-        if (!empty($data['email'])) {
-            $existingUser = $this->findByEmail(
-                (string) $data['email']
-            );
+        if (
+            array_key_exists('email', $data)
+            && $data['email'] !== null
+            && $data['email'] !== ''
+        ) {
+            $existingUser = $this->findByEmail($data['email']);
 
             if (
                 $existingUser !== null
@@ -130,5 +142,14 @@ class UserService
     public function emailExists(string $email): bool
     {
         return $this->findByEmail($email) !== null;
+    }
+
+    // Get paginated users.
+    public function paginate(UserFilterDTO $dto): array
+    {
+        return $this->userModel->paginate(
+            $dto->per_page,
+            $dto->page
+        );
     }
 }

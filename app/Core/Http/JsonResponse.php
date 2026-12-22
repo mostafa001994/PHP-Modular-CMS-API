@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Http;
 
+use InvalidArgumentException;
+
 class JsonResponse
 {
     public static function success(
@@ -18,6 +20,40 @@ class JsonResponse
             'data' => $data,
             'meta' => $meta,
         ], $statusCode);
+    }
+
+    public static function paginated(
+        mixed $data,
+        array $pagination,
+        string $message = 'Data retrieved successfully.',
+        int $statusCode = 200
+    ): never {
+        $requiredFields = [
+            'current_page',
+            'per_page',
+            'total',
+            'last_page',
+        ];
+
+        foreach ($requiredFields as $field) {
+            if (!array_key_exists($field, $pagination)) {
+                throw new InvalidArgumentException(
+                    "Missing pagination field: {$field}"
+                );
+            }
+        }
+
+        self::success(
+            data: $data,
+            message: $message,
+            statusCode: $statusCode,
+            meta: [
+                'current_page' => $pagination['current_page'],
+                'per_page' => $pagination['per_page'],
+                'total' => $pagination['total'],
+                'last_page' => $pagination['last_page'],
+            ]
+        );
     }
 
     public static function error(

@@ -83,7 +83,7 @@ class User implements JsonSerializable
             ->get();
 
         return array_map(
-            fn (array $user): self =>
+            fn(array $user): self =>
                 new self($this->database, $user),
             $users
         );
@@ -271,4 +271,27 @@ class User implements JsonSerializable
     {
         return $this->toArray();
     }
+
+
+
+    // Get paginated users.
+    public function paginate(int $perPage = 10, int $page = 1): array
+    {
+        $result = $this->database
+            ->table('users')
+            ->orderBy('id', 'DESC')
+            ->paginate($perPage, $page);
+
+        $result['data'] = array_map(
+            fn(array $attributes): User => new self(
+                $this->database,
+                $attributes
+            ),
+            $result['data']
+        );
+
+        return $result;
+    }
+
+
 }

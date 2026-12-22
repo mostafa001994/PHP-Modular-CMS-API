@@ -7,7 +7,12 @@ namespace App\Modules\User\Controllers;
 use App\Core\Http\Controllers\BaseController;
 use App\Core\Http\JsonResponse;
 use App\Core\Http\Request;
-use App\Core\Validation\Validator;
+use App\Core\Http\Resources\ResourceCollection;
+use App\Modules\User\DTOs\UserFilterDTO;
+use App\Modules\User\Models\User;
+use App\Modules\User\Requests\StoreUserRequest;
+use App\Modules\User\Requests\UpdateUserRequest;
+use App\Modules\User\Resources\UserResource;
 use App\Modules\User\Services\UserService;
 use InvalidArgumentException;
 use RuntimeException;
@@ -22,8 +27,22 @@ class UserController extends BaseController
     // Get all users.
     public function index(Request $request): never
     {
-        JsonResponse::success(
-            data: $this->userService->getAll(),
+        $filterDTO = UserFilterDTO::fromQuery(
+            $request->query()
+        );
+
+        $result = $this->userService->paginate($filterDTO);
+
+        $users = new ResourceCollection(
+            array_map(
+                fn(User $user): UserResource => new UserResource($user),
+                $result['data']
+            )
+        );
+
+        JsonResponse::paginated(
+            data: $users,
+            pagination: $result,
             message: 'Users retrieved successfully.'
         );
     }
@@ -45,7 +64,7 @@ class UserController extends BaseController
         }
 
         JsonResponse::success(
-            data: $user,
+            data: new UserResource($user),
             message: 'User retrieved successfully.'
         );
     }
@@ -53,20 +72,12 @@ class UserController extends BaseController
     // Create a new user.
     public function store(Request $request): never
     {
-        $validator = Validator::make(
-            $request->input(),
-            [
-                'mobile' => 'required|min:10|max:20',
-                'full_name' => 'min:3|max:150',
-                'email' => 'email|max:190',
-                'password' => 'min:8|max:255',
-            ]
-        );
-
-        $data = $validator->validated();
+        $formRequest = new StoreUserRequest($request);
 
         try {
-            $user = $this->userService->create($data);
+            $user = $this->userService->create(
+                $formRequest->toDTO()
+            );
         } catch (InvalidArgumentException $exception) {
             JsonResponse::error(
                 message: $exception->getMessage(),
@@ -75,7 +86,7 @@ class UserController extends BaseController
         }
 
         JsonResponse::success(
-            data: $user,
+            data: new UserResource($user),
             message: 'User created successfully.',
             statusCode: 201
         );
@@ -86,19 +97,9 @@ class UserController extends BaseController
         Request $request,
         array $parameters
     ): never {
-        $validator = Validator::make(
-            $request->input(),
-            [
-                'mobile' => 'min:10|max:20',
-                'full_name' => 'min:3|max:150',
-                'email' => 'email|max:190',
-                'password' => 'min:8|max:255',
-            ]
-        );
+        $formRequest = new UpdateUserRequest($request);
 
-        $data = $validator->validated();
-
-        if ($data === []) {
+        if ($formRequest->validated() === []) {
             JsonResponse::error(
                 message: 'No data provided for update.',
                 statusCode: 422
@@ -108,7 +109,7 @@ class UserController extends BaseController
         try {
             $user = $this->userService->update(
                 $parameters['id'],
-                $data
+                $formRequest->toDTO()
             );
         } catch (InvalidArgumentException $exception) {
             JsonResponse::error(
@@ -127,7 +128,7 @@ class UserController extends BaseController
         }
 
         JsonResponse::success(
-            data: $user,
+            data: new UserResource($user),
             message: 'User updated successfully.'
         );
     }

@@ -157,6 +157,50 @@ class QueryBuilder
         return $this;
     }
 
+    public function paginate(
+        int $perPage = 10,
+        int $page = 1
+    ): array {
+        if ($perPage < 1) {
+            throw new InvalidArgumentException(
+                'Per page must be greater than zero.'
+            );
+        }
+
+        if ($page < 1) {
+            throw new InvalidArgumentException(
+                'Page must be greater than zero.'
+            );
+        }
+
+        $total = $this->count();
+
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        $currentPage = min($page, $lastPage);
+
+        $originalLimit = $this->limitValue;
+        $originalOffset = $this->offsetValue;
+
+        $this->limitValue = $perPage;
+        $this->offsetValue = ($currentPage - 1) * $perPage;
+
+        try {
+            $data = $this->get();
+        } finally {
+            $this->limitValue = $originalLimit;
+            $this->offsetValue = $originalOffset;
+        }
+
+        return [
+            'data' => $data,
+            'current_page' => $currentPage,
+            'per_page' => $perPage,
+            'total' => $total,
+            'last_page' => $lastPage,
+        ];
+    }
+
     public function get(): array
     {
         [$sql, $bindings] = $this->buildSelectQuery();
