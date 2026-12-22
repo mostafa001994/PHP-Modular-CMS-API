@@ -2,34 +2,27 @@
 
 declare(strict_types=1);
 
-use App\Core\Http\JsonResponse;
 use App\Core\Http\Request;
+use App\Core\Http\Router;
 
 // Bootstrap application
 $config = require dirname(__DIR__) . '/bootstrap/app.php';
 
+$rootPath = dirname(__DIR__);
+
 // Load HTTP classes
-require_once dirname(__DIR__) . '/core/Http/JsonResponse.php';
-require_once dirname(__DIR__) . '/core/Http/Request.php';
+require_once $rootPath . '/core/Http/JsonResponse.php';
+require_once $rootPath . '/core/Http/Request.php';
+require_once $rootPath . '/core/Http/Router.php';
 
-// Create request instance
+// Create request and router
 $request = new Request();
+$router = new Router();
 
-// Send response
-JsonResponse::send([
-    'success' => true,
+// Register API routes
+$registerRoutes = require $rootPath . '/routes/api.php';
 
-    'message' => 'API is running.',
+$registerRoutes($router);
 
-    'application' => [
-        'name' => $config['name'],
-        'version' => $config['version'],
-        'environment' => $config['environment'],
-    ],
-
-    'request' => [
-        'method' => $request->method(),
-        'path' => $request->path(),
-        'ip' => $request->ip(),
-    ],
-]);
+// Dispatch request
+$router->dispatch($request);
