@@ -20,17 +20,15 @@ with a modular architecture and RESTful API approach.
 PHP-Modular-CMS-API/
 │
 app/
-└── Core/
-│    ├── Exceptions/
-│    │   ├── ExceptionHandler.php
-│    │   └── HttpException.php
-│    └── Http/
-│    │    ├── JsonResponse.php
-│    │    ├── Request.php
-│    │    └── Router.php
-│    └── Middleware/
-│        ├── MiddlewareInterface.php
-│        └── MiddlewareDispatcher.php
+├── Core/
+│   ├── Http/
+│   ├── Middleware/
+│   └── Exceptions/
+│
+└── Modules/
+    └── User/
+        └── Controllers/
+            └── UserController.php
 │
 ├── bootstrap/
 │   └── app.php
