@@ -24,11 +24,14 @@ app/
 │   ├── Http/
 │   ├── Middleware/
 │   └── Exceptions/
+|   └── Validation/
+|       ├── Validator.php
+|       └── ValidationException.php
 │
 └── Modules/
-    └── User/
-        └── Controllers/
-            └── UserController.php
+|   └── User/
+|       └── Controllers/
+|           └── UserController.php
 │
 ├── bootstrap/
 │   └── app.php

@@ -30,5 +30,10 @@ return function (Router $router): void {
             '/users/{id}',
             [$userController, 'show']
         );
+
+        $router->post(
+            '/users', [$userController, 'store']
+        );
+        
     });
 };

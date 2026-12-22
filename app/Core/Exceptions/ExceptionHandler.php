@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Exceptions;
 
 use App\Core\Http\JsonResponse;
+use App\Core\Validation\ValidationException;
 use ErrorException;
 use Throwable;
 
@@ -46,19 +47,24 @@ class ExceptionHandler
 
     public function handleException(Throwable $exception): void
     {
-        $statusCode = $exception instanceof HttpException
-            ? $exception->statusCode()
-            : 500;
+        $statusCode = 500;
+        $message = 'Internal server error.';
+        $errors = null;
 
-        $message = $statusCode === 500 && !$this->debug
-            ? 'Internal server error.'
-            : $exception->getMessage();
+        if ($exception instanceof ValidationException) {
+            $statusCode = 422;
+            $message = $exception->getMessage();
+            $errors = $exception->errors();
+        } elseif ($exception instanceof HttpException) {
+            $statusCode = $exception->statusCode();
+            $message = $exception->getMessage();
+        }
 
         $response = [
             'success' => false,
             'message' => $message,
             'data' => null,
-            'errors' => null,
+            'errors' => $errors,
         ];
 
         if ($this->debug) {
