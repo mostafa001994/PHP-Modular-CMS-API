@@ -7,12 +7,15 @@ namespace App\Core\Http;
 use App\Core\Exceptions\HttpException;
 use App\Core\Middleware\MiddlewareDispatcher;
 use App\Core\Middleware\MiddlewareInterface;
+use InvalidArgumentException;
 
 class Router
 {
     private array $routes = [];
 
     private array $middlewares = [];
+
+    private array $groupStack = [];
 
     private MiddlewareDispatcher $middlewareDispatcher;
 
@@ -61,38 +64,98 @@ class Router
         $this->add('DELETE', $path, $handler, $middlewares);
     }
 
-    private function add(
-        string $method,
-        string $path,
-        callable $handler,
-        array $middlewares = []
-    ): void {
-        $path = $this->normalizePath($path);
-
-        foreach ($middlewares as $middleware) {
-            if (!$middleware instanceof MiddlewareInterface) {
-                throw new \InvalidArgumentException(
-                    'Route middleware must implement MiddlewareInterface.'
-                );
-            }
-        }
-
-        $this->routes[$method][] = [
-            'path' => $path,
-            'handler' => $handler,
-            'middlewares' => $middlewares,
-        ];
-    }
-
     public function middleware(
         MiddlewareInterface $middleware
     ): void {
         $this->middlewares[] = $middleware;
     }
 
+    public function group(
+        array $attributes,
+        callable $callback
+    ): void {
+        $parent = end($this->groupStack);
+
+        $parentPrefix = $parent['prefix'] ?? '';
+
+        $prefix = $this->normalizePrefix(
+            $parentPrefix . '/' . trim(
+                (string) ($attributes['prefix'] ?? ''),
+                '/'
+            )
+        );
+
+        $parentMiddlewares = $parent['middleware'] ?? [];
+
+        $groupMiddlewares = $attributes['middleware'] ?? [];
+
+        if (!is_array($groupMiddlewares)) {
+            throw new InvalidArgumentException(
+                'Group middleware must be an array.'
+            );
+        }
+
+        foreach ($groupMiddlewares as $middleware) {
+            if (!$middleware instanceof MiddlewareInterface) {
+                throw new InvalidArgumentException(
+                    'Group middleware must implement MiddlewareInterface.'
+                );
+            }
+        }
+
+        $this->groupStack[] = [
+            'prefix' => $prefix,
+            'middleware' => array_merge(
+                $parentMiddlewares,
+                $groupMiddlewares
+            ),
+        ];
+
+        try {
+            $callback($this);
+        } finally {
+            array_pop($this->groupStack);
+        }
+    }
+
+    private function add(
+        string $method,
+        string $path,
+        callable $handler,
+        array $middlewares = []
+    ): void {
+        $group = end($this->groupStack);
+
+        $prefix = $group['prefix'] ?? '';
+
+        $path = $this->normalizePath(
+            $prefix . '/' . trim($path, '/')
+        );
+
+        foreach ($middlewares as $middleware) {
+            if (!$middleware instanceof MiddlewareInterface) {
+                throw new InvalidArgumentException(
+                    'Route middleware must implement MiddlewareInterface.'
+                );
+            }
+        }
+
+        $groupMiddlewares = $group['middleware'] ?? [];
+
+        $this->routes[$method][] = [
+            'path' => $path,
+            'handler' => $handler,
+            'middlewares' => array_merge(
+                $groupMiddlewares,
+                $middlewares
+            ),
+        ];
+    }
+
     public function dispatch(Request $request): void
     {
         $method = $request->method();
+
         $path = $this->normalizePath($request->path());
 
         foreach ($this->routes[$method] ?? [] as $route) {
@@ -146,7 +209,10 @@ class Router
                 $route,
                 $parameters
             ): mixed {
-                return ($route['handler'])($request, $parameters);
+                return ($route['handler'])(
+                    $request,
+                    $parameters
+                );
             }
         );
     }
@@ -217,5 +283,14 @@ class Router
         $path = '/' . trim($path, '/');
 
         return $path === '' ? '/' : $path;
+    }
+
+    private function normalizePrefix(string $prefix): string
+    {
+        if ($prefix === '' || $prefix === '/') {
+            return '';
+        }
+
+        return '/' . trim($prefix, '/');
     }
 }
