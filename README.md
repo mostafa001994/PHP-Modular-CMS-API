@@ -28,14 +28,17 @@ app/
 |   └── Validation/
 │   └── Container/
 │   └── Providers/
-│       └── ServiceProvider.php
+│   └── Modules/
+│       └── ModuleManager.php
+|
 └── Providers/
 |   └── AppServiceProvider.php
 |
 └── Modules/
-|   └── User/
-|       └── Controllers/
-|           └── UserController.php
+│   └── User/
+│       ├── module.php
+│       └── Providers/
+│           └── UserServiceProvider.php
 │
 ├── bootstrap/
 │   └── app.php

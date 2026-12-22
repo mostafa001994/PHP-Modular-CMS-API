@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Application;
+use App\Core\Modules\ModuleManager;
 use App\Providers\AppServiceProvider;
 
 $config = require dirname(__DIR__) . '/config/app.php';
@@ -23,10 +24,15 @@ ini_set('log_errors', '1');
 // Create application.
 $app = new Application($config);
 
-// Register application providers.
+// Register core provider.
 $app->registerProvider(AppServiceProvider::class);
 
-// Boot all registered providers.
+// Register module providers.
+$moduleManager = $app->make(ModuleManager::class);
+
+$moduleManager->registerModules();
+
+// Boot all providers.
 $app->bootProviders();
 
 return $app;

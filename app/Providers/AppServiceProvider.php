@@ -10,6 +10,7 @@ use App\Core\Exceptions\ExceptionHandler;
 use App\Core\Http\Request;
 use App\Core\Http\Router;
 use App\Core\Middleware\TestMiddleware;
+use App\Core\Modules\ModuleManager;
 use App\Core\Providers\ServiceProvider;
 
 class AppServiceProvider implements ServiceProvider
@@ -31,10 +32,16 @@ class AppServiceProvider implements ServiceProvider
         $container->bind(Router::class);
 
         $container->bind(TestMiddleware::class);
+
+        $container->singleton(
+            ModuleManager::class,
+            fn (Container $container): ModuleManager =>
+                new ModuleManager($app)
+        );
     }
 
     public function boot(Application $app): void
     {
-        // Application bootstrapping logic can be added here.
+        // Application boot logic.
     }
 }
