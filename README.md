@@ -21,12 +21,17 @@ PHP-Modular-CMS-API/
 │
 app/
 ├── Core/
-    └── Application.php
+|   └── Application.php
 │   ├── Http/
 │   ├── Middleware/
 │   └── Exceptions/
 |   └── Validation/
 │   └── Container/
+│   └── Providers/
+│       └── ServiceProvider.php
+└── Providers/
+|   └── AppServiceProvider.php
+|
 └── Modules/
 |   └── User/
 |       └── Controllers/

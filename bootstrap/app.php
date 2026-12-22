@@ -3,11 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Application;
-use App\Core\Container\Container;
-use App\Core\Exceptions\ExceptionHandler;
-use App\Core\Http\Request;
-use App\Core\Http\Router;
-use App\Core\Middleware\TestMiddleware;
+use App\Providers\AppServiceProvider;
 
 $config = require dirname(__DIR__) . '/config/app.php';
 
@@ -27,20 +23,10 @@ ini_set('log_errors', '1');
 // Create application.
 $app = new Application($config);
 
-$container = $app->container();
+// Register application providers.
+$app->registerProvider(AppServiceProvider::class);
 
-// Register core services.
-$container->singleton(
-    ExceptionHandler::class,
-    fn (Container $container): ExceptionHandler =>
-        new ExceptionHandler((bool) $app->config('debug', false))
-);
+// Boot all registered providers.
+$app->bootProviders();
 
-$container->bind(Request::class);
-
-$container->bind(Router::class);
-
-$container->bind(TestMiddleware::class);
-
-// Return application instance.
 return $app;
