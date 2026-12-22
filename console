@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+use App\Core\Database\MigrationCreator;
+
+try {
+    $command = $argv[1] ?? null;
+
+    if ($command === 'make:migration') {
+        $migrationName = $argv[2] ?? null;
+        $moduleName = $argv[3] ?? null;
+
+        if (
+            !is_string($migrationName)
+            || !is_string($moduleName)
+        ) {
+            throw new RuntimeException(
+                'Usage: php console make:migration <name> <module>'
+            );
+        }
+
+        $creator = new MigrationCreator();
+
+        $filePath = $creator->create(
+            $moduleName,
+            $migrationName
+        );
+
+        echo "Migration created successfully:\n";
+        echo $filePath . PHP_EOL;
+
+        exit(0);
+    }
+
+    echo "Available commands:\n";
+    echo "  make:migration <name> <module>\n";
+
+    exit($command === null ? 0 : 1);
+} catch (Throwable $exception) {
+    fwrite(
+        STDERR,
+        'Error: ' . $exception->getMessage() . PHP_EOL
+    );
+
+    exit(1);
+}

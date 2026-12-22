@@ -14,6 +14,13 @@ with a modular architecture and RESTful API approach.
 - Apache or Nginx
 - Composer 2.x
 
+
+
+## Migration example
+- php console make:migration create_test_table User
+
+
+
 ## Project Structure
 
 ```text
@@ -32,8 +39,9 @@ app/
 |   └── Database/
 |        ├── DatabaseManager.php
 |        ├── QueryBuilder.php
-|        └── Migrations.php
-|        └── MigrationManager.php
+|        ├── Migrations.php
+|        ├── MigrationManager.php
+|        └── MigrationCreator.php
 |
 ├── Providers/
 |   └── AppServiceProvider.php
@@ -49,7 +57,7 @@ app/
 │   └── app.php
 │
 ├── config/
-│   └── app.php
+│   ├── app.php
 │   └── database.php
 |
 ├── routes/
@@ -64,7 +72,8 @@ app/
 |   ├── container-test.php
 │   ├── database-test.php
 |   ├── query-builder-test.php
-|   └── migration-test.php
+|   ├── migration-test.php
+|   ├── migration-creator-test
 |
 ├── vendor/
 ├── composer.json
