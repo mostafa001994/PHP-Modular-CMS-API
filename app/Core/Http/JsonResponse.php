@@ -6,6 +6,33 @@ namespace App\Core\Http;
 
 class JsonResponse
 {
+    public static function success(
+        mixed $data = null,
+        string $message = 'Request completed successfully.',
+        int $statusCode = 200,
+        ?array $meta = null
+    ): never {
+        self::send([
+            'success' => true,
+            'message' => $message,
+            'data' => $data,
+            'meta' => $meta,
+        ], $statusCode);
+    }
+
+    public static function error(
+        string $message = 'An error occurred.',
+        int $statusCode = 400,
+        mixed $errors = null
+    ): never {
+        self::send([
+            'success' => false,
+            'message' => $message,
+            'data' => null,
+            'errors' => $errors,
+        ], $statusCode);
+    }
+
     public static function send(
         array $data,
         int $statusCode = 200

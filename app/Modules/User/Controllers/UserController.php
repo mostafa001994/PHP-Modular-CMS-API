@@ -12,23 +12,21 @@ class UserController extends BaseController
 {
     public function index(Request $request): never
     {
-        JsonResponse::send([
-            'success' => true,
-            'message' => 'Users retrieved successfully.',
-            'data' => [],
-        ]);
+        JsonResponse::success(
+            data: [],
+            message: 'Users retrieved successfully.'
+        );
     }
 
     public function show(
         Request $request,
         array $parameters
     ): never {
-        JsonResponse::send([
-            'success' => true,
-            'message' => 'User retrieved successfully.',
-            'data' => [
+        JsonResponse::success(
+            data: [
                 'id' => $parameters['id'],
             ],
-        ]);
+            message: 'User retrieved successfully.'
+        );
     }
 }

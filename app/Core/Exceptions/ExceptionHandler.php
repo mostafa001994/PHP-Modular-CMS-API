@@ -43,6 +43,7 @@ class ExceptionHandler
         );
     }
 
+
     public function handleException(Throwable $exception): void
     {
         $statusCode = $exception instanceof HttpException
@@ -56,6 +57,8 @@ class ExceptionHandler
         $response = [
             'success' => false,
             'message' => $message,
+            'data' => null,
+            'errors' => null,
         ];
 
         if ($this->debug) {
@@ -69,6 +72,7 @@ class ExceptionHandler
 
         JsonResponse::send($response, $statusCode);
     }
+
 
     public function handleShutdown(): void
     {
