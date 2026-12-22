@@ -25,7 +25,6 @@ class MigrationManager
         $this->createRepository($connection);
 
         $files = $this->migrationFiles();
-
         $executed = $this->executedMigrations($connection);
 
         $pending = [];
@@ -43,13 +42,16 @@ class MigrationManager
         }
 
         $batch = $this->nextBatch($connection);
-
         $results = [];
+
+        $useTransaction = $this->supportsTransactionalDdl($connection);
 
         foreach ($pending as $name => $file) {
             $migration = $this->resolveMigration($file);
 
-            $connection->beginTransaction();
+            if ($useTransaction) {
+                $connection->beginTransaction();
+            }
 
             try {
                 $migration->up($connection);
@@ -64,7 +66,9 @@ class MigrationManager
                     'batch' => $batch,
                 ]);
 
-                $connection->commit();
+                if ($useTransaction && $connection->inTransaction()) {
+                    $connection->commit();
+                }
 
                 $results[] = $name;
             } catch (Throwable $exception) {
@@ -98,8 +102,9 @@ class MigrationManager
         }
 
         $files = $this->migrationFiles();
-
         $rolledBack = [];
+
+        $useTransaction = $this->supportsTransactionalDdl($connection);
 
         foreach ($migrations as $name) {
             if (!isset($files[$name])) {
@@ -110,7 +115,9 @@ class MigrationManager
 
             $migration = $this->resolveMigration($files[$name]);
 
-            $connection->beginTransaction();
+            if ($useTransaction) {
+                $connection->beginTransaction();
+            }
 
             try {
                 $migration->down($connection);
@@ -124,7 +131,9 @@ class MigrationManager
                     'migration' => $name,
                 ]);
 
-                $connection->commit();
+                if ($useTransaction && $connection->inTransaction()) {
+                    $connection->commit();
+                }
 
                 $rolledBack[] = $name;
             } catch (Throwable $exception) {
@@ -137,6 +146,11 @@ class MigrationManager
         }
 
         return $rolledBack;
+    }
+
+    private function supportsTransactionalDdl(PDO $connection): bool
+    {
+        return $connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
     }
 
     private function createRepository(PDO $connection): void

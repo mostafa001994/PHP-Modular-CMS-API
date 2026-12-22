@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/vendor/autoload.php';
 
+use App\Core\Application;
+use App\Core\Database\MigrationManager;
 use App\Core\Database\MigrationCreator;
+use App\Providers\AppServiceProvider;
+use App\Core\Modules\ModuleManager;
 
 try {
     $command = $argv[1] ?? null;
@@ -35,8 +39,57 @@ try {
         exit(0);
     }
 
+    if (
+        $command === 'migrate'
+        || $command === 'migrate:rollback'
+    ) {
+        $app = require __DIR__ . '/bootstrap/app.php';
+
+        if (!$app instanceof Application) {
+            throw new RuntimeException(
+                'Application bootstrap did not return an Application instance.'
+            );
+        }
+
+        $migrationManager = $app->make(MigrationManager::class);
+
+        if ($command === 'migrate') {
+            $results = $migrationManager->migrate();
+
+            if ($results === []) {
+                echo "Nothing to migrate.\n";
+                exit(0);
+            }
+
+            echo "Migrations executed successfully:\n";
+
+            foreach ($results as $migration) {
+                echo "  - {$migration}\n";
+            }
+
+            exit(0);
+        }
+
+        $results = $migrationManager->rollback();
+
+        if ($results === []) {
+            echo "Nothing to rollback.\n";
+            exit(0);
+        }
+
+        echo "Migrations rolled back successfully:\n";
+
+        foreach ($results as $migration) {
+            echo "  - {$migration}\n";
+        }
+
+        exit(0);
+    }
+
     echo "Available commands:\n";
     echo "  make:migration <name> <module>\n";
+    echo "  migrate\n";
+    echo "  migrate:rollback\n";
 
     exit($command === null ? 0 : 1);
 } catch (Throwable $exception) {
