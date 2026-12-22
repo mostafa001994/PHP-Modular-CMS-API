@@ -19,12 +19,15 @@ with a modular architecture and RESTful API approach.
 ```text
 PHP-Modular-CMS-API/
 │
-├── app/
-│   └── Core/
-│       └── Http/
-│           ├── JsonResponse.php
-│           ├── Request.php
-│           └── Router.php
+app/
+└── Core/
+│    ├── Exceptions/
+│    │   ├── ExceptionHandler.php
+│    │   └── HttpException.php
+│    └── Http/
+│        ├── JsonResponse.php
+│        ├── Request.php
+│        └── Router.php
 │
 ├── bootstrap/
 │   └── app.php

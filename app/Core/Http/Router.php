@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Http;
 
+use App\Core\Exceptions\HttpException;
+
 class Router
 {
     private array $routes = [];
@@ -51,16 +53,7 @@ class Router
         $method = $request->method();
         $path = $this->normalizePath($request->path());
 
-        // First, check exact routes
-        foreach ($this->routes[$method] ?? [] as $route) {
-            if ($route['path'] === $path) {
-                ($route['handler'])($request, []);
-
-                return;
-            }
-        }
-
-        // Check dynamic routes
+        // Check exact and dynamic routes for the requested method.
         foreach ($this->routes[$method] ?? [] as $route) {
             $parameters = $this->matchRoute(
                 $route['path'],
@@ -74,23 +67,23 @@ class Router
             }
         }
 
-        // Check whether the path exists with another method
+        // Check whether the path exists with another method.
         foreach ($this->routes as $routes) {
             foreach ($routes as $route) {
                 if ($this->matchRoute($route['path'], $path) !== null) {
-                    JsonResponse::send([
-                        'success' => false,
-                        'message' => 'Method not allowed.',
-                    ], 405);
+                    throw new HttpException(
+                        'Method not allowed.',
+                        405
+                    );
                 }
             }
         }
 
-        // Route not found
-        JsonResponse::send([
-            'success' => false,
-            'message' => 'Route not found.',
-        ], 404);
+        // No matching route found.
+        throw new HttpException(
+            'Route not found.',
+            404
+        );
     }
 
     private function matchRoute(
@@ -114,14 +107,14 @@ class Router
 
             $parameterName = $matches[1][$index][0];
 
-            // Prevent duplicate parameter names
+            // Prevent duplicate parameter names.
             if (in_array($parameterName, $parameterNames, true)) {
                 return null;
             }
 
             $parameterNames[] = $parameterName;
 
-            // Add the static part of the route
+            // Add the static part of the route.
             $staticPart = substr(
                 $routePath,
                 $offset,
@@ -130,13 +123,13 @@ class Router
 
             $pattern .= preg_quote($staticPart, '~');
 
-            // Add a named parameter
+            // Add a named parameter.
             $pattern .= '(?P<' . $parameterName . '>[^/]+)';
 
             $offset = $position + strlen($placeholder);
         }
 
-        // Add the remaining static part
+        // Add the remaining static part.
         $remainingPart = substr($routePath, $offset);
 
         $pattern .= preg_quote($remainingPart, '~');

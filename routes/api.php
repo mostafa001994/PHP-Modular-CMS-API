@@ -30,10 +30,7 @@ return function (Router $router): void {
     });
 
     // Get user by ID
-    $router->get('/api/users/{id}', function (
-        Request $request,
-        array $params
-    ): void {
+    $router->get('/api/users/{id}', function (Request $request, array $params): void {
         JsonResponse::send([
             'success' => true,
             'message' => 'User retrieved successfully.',
@@ -44,10 +41,7 @@ return function (Router $router): void {
     });
 
     // Get product by slug
-    $router->get('/api/products/{slug}', function (
-        Request $request,
-        array $params
-    ): void {
+    $router->get('/api/products/{slug}', function (Request $request, array $params): void {
         JsonResponse::send([
             'success' => true,
             'message' => 'Product retrieved successfully.',
@@ -71,5 +65,19 @@ return function (Router $router): void {
             ]);
         }
     );
+
+    $router->get('/api/test-error', function (Request $request): void {
+        throw new \RuntimeException('This is a test exception.');
+    });
+
+    $router->get('/api/test-http-error', function (Request $request): void {
+        throw new \App\Core\Exceptions\HttpException(
+            'User not found.',
+            404
+        );
+    });
+
+
+
 
 };
