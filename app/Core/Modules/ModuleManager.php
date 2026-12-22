@@ -97,11 +97,23 @@ class ModuleManager
                 );
             }
 
+            $migrationsPath = $module['migrations'] ?? null;
+
+            if (
+                $migrationsPath !== null
+                && !is_string($migrationsPath)
+            ) {
+                throw new RuntimeException(
+                    "Invalid migrations configuration for module {$name}."
+                );
+            }
+
             $this->modules[$name] = [
                 'name' => $name,
                 'path' => dirname($moduleFile),
                 'providers' => $providers,
                 'routes' => $routesFile,
+                'migrations' => $migrationsPath,
             ];
         }
 
@@ -143,18 +155,49 @@ class ModuleManager
         $this->routesRegistered = true;
     }
 
+    public function migrationPaths(): array
+    {
+        $this->registerModules();
+
+        $paths = [];
+
+        foreach ($this->modules as $module) {
+            $path = $module['migrations'];
+
+            if ($path === null) {
+                continue;
+            }
+
+            if (!is_dir($path)) {
+                throw new RuntimeException(
+                    "Migrations directory not found for module {$module['name']}: {$path}"
+                );
+            }
+
+            $paths[$module['name']] = $path;
+        }
+
+        return $paths;
+    }
+
     public function all(): array
     {
+        $this->registerModules();
+
         return $this->modules;
     }
 
     public function has(string $name): bool
     {
+        $this->registerModules();
+
         return isset($this->modules[$name]);
     }
 
     public function get(string $name): ?array
     {
+        $this->registerModules();
+
         return $this->modules[$name] ?? null;
     }
 }

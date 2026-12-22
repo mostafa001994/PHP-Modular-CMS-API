@@ -6,7 +6,6 @@ use App\Modules\User\Providers\UserServiceProvider;
 
 return [
     'name' => 'User',
-
     'enabled' => true,
 
     'providers' => [
@@ -14,4 +13,6 @@ return [
     ],
 
     'routes' => __DIR__ . '/Routes/api.php',
+
+    'migrations' => __DIR__ . '/Migrations',
 ];

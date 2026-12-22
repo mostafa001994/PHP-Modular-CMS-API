@@ -21,26 +21,29 @@ PHP-Modular-CMS-API/
 │
 app/
 ├── Core/
-|   └── Application.php
+|   ├── Application.php
 │   ├── Http/
 │   ├── Middleware/
-│   └── Exceptions/
-|   └── Validation/
-│   └── Container/
-│   └── Providers/
-│   └── Modules/
+│   ├── Exceptions/
+|   ├── Validation/
+│   ├── Container/
+│   ├── Providers/
+│   ├── Modules/
 |   └── Database/
 |        ├── DatabaseManager.php
-|        └── QueryBuilder.php
+|        ├── QueryBuilder.php
+|        └── Migrations.php
+|        └── MigrationManager.php
 |
-└── Providers/
+├── Providers/
 |   └── AppServiceProvider.php
 |
-└── Modules/
+├── Modules/
 │   └── User/
-│       ├── module.php
-│       └── Providers/
-│           └── UserServiceProvider.php
+│       ├── Migrations/
+|       ├── Routes/
+|       ├── Providers/
+|       └── module.php
 │
 ├── bootstrap/
 │   └── app.php
@@ -55,12 +58,13 @@ app/
 ├── public/
 │   └── index.php
 ├── tests/
-│   └── application-test.php
-│   └── module-test.php
-│   └── provider-test.php
-|   └── container-test.php
-│   └── database-test.php
-|   └── query-builder-test.php
+│   ├── application-test.php
+│   ├── module-test.php
+│   ├── provider-test.php
+|   ├── container-test.php
+│   ├── database-test.php
+|   ├── query-builder-test.php
+|   └── migration-test.php
 |
 ├── vendor/
 ├── composer.json
