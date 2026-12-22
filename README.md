@@ -25,9 +25,12 @@ app/
 │    │   ├── ExceptionHandler.php
 │    │   └── HttpException.php
 │    └── Http/
-│        ├── JsonResponse.php
-│        ├── Request.php
-│        └── Router.php
+│    │    ├── JsonResponse.php
+│    │    ├── Request.php
+│    │    └── Router.php
+│    └── Middleware/
+│        ├── MiddlewareInterface.php
+│        └── MiddlewareDispatcher.php
 │
 ├── bootstrap/
 │   └── app.php

@@ -5,10 +5,30 @@ declare(strict_types=1);
 namespace App\Core\Http;
 
 use App\Core\Exceptions\HttpException;
+use App\Core\Middleware\MiddlewareDispatcher;
+use App\Core\Middleware\MiddlewareInterface;
+
 
 class Router
 {
     private array $routes = [];
+
+    private array $middlewares = [];
+
+    private MiddlewareDispatcher $middlewareDispatcher;
+
+    public function __construct()
+    {
+        $this->middlewareDispatcher = new MiddlewareDispatcher();
+    }
+
+    public function middleware(
+        MiddlewareInterface $middleware
+    ): void {
+        $this->middlewares[] = $middleware;
+    }
+
+
 
     public function get(string $path, callable $handler): void
     {
@@ -61,7 +81,14 @@ class Router
             );
 
             if ($parameters !== null) {
-                ($route['handler'])($request, $parameters);
+                
+                $this->middlewareDispatcher->dispatch(
+                    $request,
+                    $this->middlewares,
+                    function (Request $request) use ($route, $parameters): mixed {
+                        return ($route['handler'])($request, $parameters);
+                    }
+                );
 
                 return;
             }
