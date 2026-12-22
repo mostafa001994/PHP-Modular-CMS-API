@@ -29,7 +29,9 @@ app/
 │   └── Container/
 │   └── Providers/
 │   └── Modules/
-│       └── ModuleManager.php
+|   └── Database/
+|        ├── DatabaseManager.php
+|        └── QueryBuilder.php
 |
 └── Providers/
 |   └── AppServiceProvider.php
@@ -45,13 +47,21 @@ app/
 │
 ├── config/
 │   └── app.php
-│
+│   └── database.php
+|
 ├── routes/
 │   └── api.php
 │
 ├── public/
 │   └── index.php
-│
+├── tests/
+│   └── application-test.php
+│   └── module-test.php
+│   └── provider-test.php
+|   └── container-test.php
+│   └── database-test.php
+|   └── query-builder-test.php
+|
 ├── vendor/
 ├── composer.json
 ├── composer.lock

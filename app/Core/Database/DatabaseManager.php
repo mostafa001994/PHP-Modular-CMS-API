@@ -16,6 +16,15 @@ class DatabaseManager
     ) {
     }
 
+
+    public function table(string $table): QueryBuilder
+    {
+        return new QueryBuilder(
+            $this->connection(),
+            $table
+        );
+    }
+
     public function connection(?string $name = null): PDO
     {
         $name ??= $this->config['default'] ?? null;
