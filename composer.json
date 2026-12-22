@@ -1,0 +1,17 @@
+{
+    "name": "mostafa001994/php-modular-cms-api",
+    "description": "A modular CMS and RESTful API built with PHP.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

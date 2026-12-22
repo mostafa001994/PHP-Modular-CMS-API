@@ -12,11 +12,19 @@ with a modular architecture and RESTful API approach.
 - PHP 8.2 or higher
 - MySQL 8.0 or compatible database
 - Apache or Nginx
+- Composer 2.x
 
 ## Project Structure
 
 ```text
 PHP-Modular-CMS-API/
+│
+├── app/
+│   └── Core/
+│       └── Http/
+│           ├── JsonResponse.php
+│           ├── Request.php
+│           └── Router.php
 │
 ├── bootstrap/
 │   └── app.php
@@ -24,17 +32,14 @@ PHP-Modular-CMS-API/
 ├── config/
 │   └── app.php
 │
-├── core/
-│   └── Http/
-│       ├── JsonResponse.php
-│       ├── Request.php
-│       └── Router.php
-│
 ├── routes/
 │   └── api.php
 │
 ├── public/
 │   └── index.php
 │
+├── vendor/
+├── composer.json
+├── composer.lock
 ├── .gitignore
 └── README.md
