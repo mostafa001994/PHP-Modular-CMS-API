@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Core\Application;
 use App\Core\Container\Container;
+use App\Core\Database\DatabaseManager;
 use App\Core\Exceptions\ExceptionHandler;
 use App\Core\Http\Request;
 use App\Core\Http\Router;
@@ -37,6 +38,14 @@ class AppServiceProvider implements ServiceProvider
             ModuleManager::class,
             fn (Container $container): ModuleManager =>
                 new ModuleManager($app)
+        );
+
+        $container->singleton(
+            DatabaseManager::class,
+            fn (Container $container): DatabaseManager =>
+                new DatabaseManager(
+                    $app->config('database', [])
+                )
         );
     }
 

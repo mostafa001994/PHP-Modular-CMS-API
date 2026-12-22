@@ -8,6 +8,8 @@ use App\Providers\AppServiceProvider;
 
 $config = require dirname(__DIR__) . '/config/app.php';
 
+$config['database'] = require dirname(__DIR__) . '/config/database.php';
+
 // Set application timezone.
 date_default_timezone_set($config['timezone']);
 
