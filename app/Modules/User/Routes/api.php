@@ -29,5 +29,20 @@ return function (
             '/users',
             [$userController, 'store']
         );
+
+        $router->put(
+            '/users/{id}',
+            [$userController, 'update']
+        );
+
+        $router->patch(
+            '/users/{id}',
+            [$userController, 'update']
+        );
+
+        $router->delete(
+            '/users/{id}',
+            [$userController, 'destroy']
+        );
     });
 };

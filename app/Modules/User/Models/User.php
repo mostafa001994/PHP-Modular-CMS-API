@@ -36,9 +36,7 @@ class User implements JsonSerializable
         $this->attributes = $attributes;
     }
 
-    /**
-     * Find user by ID.
-     */
+    //Find user by ID.
     public function find(int|string $id): ?self
     {
         $user = $this->database
@@ -50,9 +48,7 @@ class User implements JsonSerializable
             : new self($this->database, $user);
     }
 
-    /**
-     * Find user by mobile number.
-     */
+    //Find user by mobile number.
     public function findByMobile(string $mobile): ?self
     {
         $user = $this->database
@@ -65,9 +61,7 @@ class User implements JsonSerializable
             : new self($this->database, $user);
     }
 
-    /**
-     * Find user by email.
-     */
+    //Find user by email.
     public function findByEmail(string $email): ?self
     {
         $user = $this->database
@@ -80,9 +74,7 @@ class User implements JsonSerializable
             : new self($this->database, $user);
     }
 
-    /**
-     * Get all users.
-     */
+    //Get all users.
     public function all(): array
     {
         $users = $this->database
@@ -97,9 +89,7 @@ class User implements JsonSerializable
         );
     }
 
-    /**
-     * Create a new user.
-     */
+    //Create a new user.
     public function create(array $data): self
     {
         $data = $this->prepareData($data);
@@ -134,9 +124,7 @@ class User implements JsonSerializable
         return $user;
     }
 
-    /**
-     * Update current user.
-     */
+    //Update current user.
     public function update(array $data): bool
     {
         $id = $this->attributes['id'] ?? null;
@@ -170,9 +158,7 @@ class User implements JsonSerializable
         return true;
     }
 
-    /**
-     * Delete current user.
-     */
+    //Delete current user.
     public function delete(): bool
     {
         $id = $this->attributes['id'] ?? null;
@@ -197,41 +183,31 @@ class User implements JsonSerializable
         return false;
     }
 
-    /**
-     * Get a single attribute.
-     */
+    //Get a single attribute.
     public function getAttribute(string $key): mixed
     {
         return $this->attributes[$key] ?? null;
     }
 
-    /**
-     * Get user ID.
-     */
+    //Get user ID.
     public function getId(): int|string|null
     {
         return $this->attributes['id'] ?? null;
     }
 
-    /**
-     * Get password hash for authentication.
-     */
+    //Get password hash for authentication.
     public function getPasswordHash(): ?string
     {
         return $this->attributes['password_hash'] ?? null;
     }
 
-    /**
-     * Check whether the user has an attribute.
-     */
+    //Check whether the user has an attribute.
     public function hasAttribute(string $key): bool
     {
         return array_key_exists($key, $this->attributes);
     }
 
-    /**
-     * Prepare and validate input data.
-     */
+    //Prepare and validate input data.
     private function prepareData(array $data): array
     {
         $prepared = [];
@@ -280,9 +256,7 @@ class User implements JsonSerializable
         return $prepared;
     }
 
-    /**
-     * Convert model to an array without password hash.
-     */
+    //Convert model to an array without password hash.
     public function toArray(): array
     {
         $data = $this->attributes;
@@ -292,9 +266,7 @@ class User implements JsonSerializable
         return $data;
     }
 
-    /**
-     * JSON serialization.
-     */
+    //JSON serialization.
     public function jsonSerialize(): array
     {
         return $this->toArray();
