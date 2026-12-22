@@ -29,4 +29,47 @@ return function (Router $router): void {
         ]);
     });
 
+    // Get user by ID
+    $router->get('/api/users/{id}', function (
+        Request $request,
+        array $params
+    ): void {
+        JsonResponse::send([
+            'success' => true,
+            'message' => 'User retrieved successfully.',
+            'data' => [
+                'id' => $params['id'],
+            ],
+        ]);
+    });
+
+    // Get product by slug
+    $router->get('/api/products/{slug}', function (
+        Request $request,
+        array $params
+    ): void {
+        JsonResponse::send([
+            'success' => true,
+            'message' => 'Product retrieved successfully.',
+            'data' => [
+                'slug' => $params['slug'],
+            ],
+        ]);
+    });
+
+    // Get product by category and product ID
+    $router->get(
+        '/api/categories/{categoryId}/products/{productId}',
+        function (Request $request, array $params): void {
+            JsonResponse::send([
+                'success' => true,
+                'message' => 'Product retrieved successfully.',
+                'data' => [
+                    'category_id' => $params['categoryId'],
+                    'product_id' => $params['productId'],
+                ],
+            ]);
+        }
+    );
+
 };
