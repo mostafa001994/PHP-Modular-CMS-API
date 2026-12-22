@@ -8,20 +8,14 @@ class Request
 {
     private array $jsonData = [];
 
+    private array $headers = [];
+
     public function __construct()
     {
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+        $this->headers = $this->loadHeaders();
 
-        if (str_contains($contentType, 'application/json')) {
-            $input = file_get_contents('php://input');
-
-            if ($input !== false && $input !== '') {
-                $data = json_decode($input, true);
-
-                if (json_last_error() === JSON_ERROR_NONE && is_array($data)) {
-                    $this->jsonData = $data;
-                }
-            }
+        if ($this->isJson()) {
+            $this->parseJsonInput();
         }
     }
 
@@ -43,8 +37,10 @@ class Request
         return '/' . trim($path, '/');
     }
 
-    public function query(?string $key = null, mixed $default = null): mixed
-    {
+    public function query(
+        ?string $key = null,
+        mixed $default = null
+    ): mixed {
         if ($key === null) {
             return $_GET;
         }
@@ -52,8 +48,10 @@ class Request
         return $_GET[$key] ?? $default;
     }
 
-    public function input(?string $key = null, mixed $default = null): mixed
-    {
+    public function input(
+        ?string $key = null,
+        mixed $default = null
+    ): mixed {
         $data = array_merge($_POST, $this->jsonData);
 
         if ($key === null) {
@@ -63,14 +61,30 @@ class Request
         return $data[$key] ?? $default;
     }
 
-    public function header(string $key, mixed $default = null): mixed
+    public function all(): array
     {
-        $headers = function_exists('getallheaders')
-            ? getallheaders()
-            : [];
+        return $this->input();
+    }
 
-        foreach ($headers as $name => $value) {
-            if (strtolower($name) === strtolower($key)) {
+    public function has(string $key): bool
+    {
+        return array_key_exists($key, $this->input());
+    }
+
+    public function isJson(): bool
+    {
+        $contentType = $this->header('Content-Type', '');
+
+        return is_string($contentType)
+            && str_contains(strtolower($contentType), 'application/json');
+    }
+
+    public function header(
+        string $key,
+        mixed $default = null
+    ): mixed {
+        foreach ($this->headers as $name => $value) {
+            if (strcasecmp($name, $key) === 0) {
                 return $value;
             }
         }
@@ -81,5 +95,64 @@ class Request
     public function ip(): string
     {
         return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    }
+
+    private function parseJsonInput(): void
+    {
+        $content = file_get_contents('php://input');
+
+        if ($content === false || trim($content) === '') {
+            return;
+        }
+
+        try {
+            $data = json_decode(
+                $content,
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            if (is_array($data)) {
+                $this->jsonData = $data;
+            }
+        } catch (\JsonException) {
+            $this->jsonData = [];
+        }
+    }
+
+    private function loadHeaders(): array
+    {
+        if (function_exists('getallheaders')) {
+            $headers = getallheaders();
+
+            if (is_array($headers)) {
+                return $headers;
+            }
+        }
+
+        $headers = [];
+
+        foreach ($_SERVER as $key => $value) {
+            if (str_starts_with($key, 'HTTP_')) {
+                $name = str_replace(
+                    ' ',
+                    '-',
+                    ucwords(strtolower(str_replace('_', ' ', substr($key, 5))))
+                );
+
+                $headers[$name] = $value;
+            }
+        }
+
+        if (isset($_SERVER['CONTENT_TYPE'])) {
+            $headers['Content-Type'] = $_SERVER['CONTENT_TYPE'];
+        }
+
+        if (isset($_SERVER['CONTENT_LENGTH'])) {
+            $headers['Content-Length'] = $_SERVER['CONTENT_LENGTH'];
+        }
+
+        return $headers;
     }
 }
