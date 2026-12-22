@@ -8,7 +8,6 @@ use App\Core\Exceptions\HttpException;
 use App\Core\Middleware\MiddlewareDispatcher;
 use App\Core\Middleware\MiddlewareInterface;
 
-
 class Router
 {
     private array $routes = [];
@@ -22,50 +21,73 @@ class Router
         $this->middlewareDispatcher = new MiddlewareDispatcher();
     }
 
-    public function middleware(
-        MiddlewareInterface $middleware
+    public function get(
+        string $path,
+        callable $handler,
+        array $middlewares = []
     ): void {
-        $this->middlewares[] = $middleware;
+        $this->add('GET', $path, $handler, $middlewares);
     }
 
-
-
-    public function get(string $path, callable $handler): void
-    {
-        $this->add('GET', $path, $handler);
+    public function post(
+        string $path,
+        callable $handler,
+        array $middlewares = []
+    ): void {
+        $this->add('POST', $path, $handler, $middlewares);
     }
 
-    public function post(string $path, callable $handler): void
-    {
-        $this->add('POST', $path, $handler);
+    public function put(
+        string $path,
+        callable $handler,
+        array $middlewares = []
+    ): void {
+        $this->add('PUT', $path, $handler, $middlewares);
     }
 
-    public function put(string $path, callable $handler): void
-    {
-        $this->add('PUT', $path, $handler);
+    public function patch(
+        string $path,
+        callable $handler,
+        array $middlewares = []
+    ): void {
+        $this->add('PATCH', $path, $handler, $middlewares);
     }
 
-    public function patch(string $path, callable $handler): void
-    {
-        $this->add('PATCH', $path, $handler);
-    }
-
-    public function delete(string $path, callable $handler): void
-    {
-        $this->add('DELETE', $path, $handler);
+    public function delete(
+        string $path,
+        callable $handler,
+        array $middlewares = []
+    ): void {
+        $this->add('DELETE', $path, $handler, $middlewares);
     }
 
     private function add(
         string $method,
         string $path,
-        callable $handler
+        callable $handler,
+        array $middlewares = []
     ): void {
         $path = $this->normalizePath($path);
+
+        foreach ($middlewares as $middleware) {
+            if (!$middleware instanceof MiddlewareInterface) {
+                throw new \InvalidArgumentException(
+                    'Route middleware must implement MiddlewareInterface.'
+                );
+            }
+        }
 
         $this->routes[$method][] = [
             'path' => $path,
             'handler' => $handler,
+            'middlewares' => $middlewares,
         ];
+    }
+
+    public function middleware(
+        MiddlewareInterface $middleware
+    ): void {
+        $this->middlewares[] = $middleware;
     }
 
     public function dispatch(Request $request): void
@@ -73,7 +95,6 @@ class Router
         $method = $request->method();
         $path = $this->normalizePath($request->path());
 
-        // Check exact and dynamic routes for the requested method.
         foreach ($this->routes[$method] ?? [] as $route) {
             $parameters = $this->matchRoute(
                 $route['path'],
@@ -81,20 +102,16 @@ class Router
             );
 
             if ($parameters !== null) {
-                
-                $this->middlewareDispatcher->dispatch(
+                $this->runRoute(
                     $request,
-                    $this->middlewares,
-                    function (Request $request) use ($route, $parameters): mixed {
-                        return ($route['handler'])($request, $parameters);
-                    }
+                    $route,
+                    $parameters
                 );
 
                 return;
             }
         }
 
-        // Check whether the path exists with another method.
         foreach ($this->routes as $routes) {
             foreach ($routes as $route) {
                 if ($this->matchRoute($route['path'], $path) !== null) {
@@ -106,10 +123,31 @@ class Router
             }
         }
 
-        // No matching route found.
         throw new HttpException(
             'Route not found.',
             404
+        );
+    }
+
+    private function runRoute(
+        Request $request,
+        array $route,
+        array $parameters
+    ): void {
+        $middlewares = array_merge(
+            $this->middlewares,
+            $route['middlewares']
+        );
+
+        $this->middlewareDispatcher->dispatch(
+            $request,
+            $middlewares,
+            function (Request $request) use (
+                $route,
+                $parameters
+            ): mixed {
+                return ($route['handler'])($request, $parameters);
+            }
         );
     }
 
@@ -134,14 +172,12 @@ class Router
 
             $parameterName = $matches[1][$index][0];
 
-            // Prevent duplicate parameter names.
             if (in_array($parameterName, $parameterNames, true)) {
                 return null;
             }
 
             $parameterNames[] = $parameterName;
 
-            // Add the static part of the route.
             $staticPart = substr(
                 $routePath,
                 $offset,
@@ -150,13 +186,11 @@ class Router
 
             $pattern .= preg_quote($staticPart, '~');
 
-            // Add a named parameter.
             $pattern .= '(?P<' . $parameterName . '>[^/]+)';
 
             $offset = $position + strlen($placeholder);
         }
 
-        // Add the remaining static part.
         $remainingPart = substr($routePath, $offset);
 
         $pattern .= preg_quote($remainingPart, '~');
