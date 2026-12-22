@@ -25,9 +25,8 @@ app/
 │   ├── Middleware/
 │   └── Exceptions/
 |   └── Validation/
-|       ├── Validator.php
-|       └── ValidationException.php
-│
+│   └── Container/
+|       └── Container.php
 └── Modules/
 |   └── User/
 |       └── Controllers/
