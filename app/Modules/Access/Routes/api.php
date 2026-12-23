@@ -2,45 +2,29 @@
 
 declare(strict_types=1);
 
+use App\Core\Application;
+use App\Core\Http\Router;
+use App\Modules\Access\Controllers\AccessController;
 use App\Modules\Auth\Middleware\AuthMiddleware;
-use App\Modules\Access\Middleware\RoleMiddleware;
-use App\Modules\Access\Middleware\PermissionMiddleware;
-use App\Modules\Access\Services\UserAccessService;
 
-// Authentication middleware
-$authMiddleware = $app->make(AuthMiddleware::class);
+return static function (
+    Router $router,
+    Application $app
+): void {
+    $authMiddleware = $app->make(AuthMiddleware::class);
 
-// Access service
-$accessService = $app->make(UserAccessService::class);
+    $controller = $app->make(AccessController::class);
 
-// Role middleware
-$adminMiddleware = new RoleMiddleware(
-    $accessService,
-    'admin'
-);
-
-// Permission middleware
-$deleteUsersMiddleware = new PermissionMiddleware(
-    $accessService,
-    'users.delete'
-);
-
-// Example: Admin-only route
-$router->get(
-    '/admin/dashboard',
-    [$controller, 'dashboard'],
-    [
+    $router->group([
+        'prefix' => '/api/v1/access',
+    ], static function (Router $router) use (
         $authMiddleware,
-        $adminMiddleware,
-    ]
-);
-
-// Example: Permission-protected route
-$router->delete(
-    '/users/{id}',
-    [$controller, 'destroy'],
-    [
-        $authMiddleware,
-        $deleteUsersMiddleware,
-    ]
-);
+        $controller
+    ): void {
+        $router->get(
+            '/me',
+            [$controller, 'me'],
+            [$authMiddleware]
+        );
+    });
+};
