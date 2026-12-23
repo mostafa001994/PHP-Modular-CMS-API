@@ -7,6 +7,7 @@ use App\Core\Http\Router;
 use App\Modules\Access\Controllers\AccessController;
 use App\Modules\Access\Controllers\PermissionController;
 use App\Modules\Access\Controllers\RoleController;
+use App\Modules\Access\Controllers\RolePermissionController;
 use App\Modules\Access\Middleware\PermissionMiddleware;
 use App\Modules\Access\Services\UserAccessService;
 use App\Modules\Auth\Middleware\AuthMiddleware;
@@ -34,6 +35,10 @@ return static function (
 
     $roleController = $app->make(RoleController::class);
     $permissionController = $app->make(PermissionController::class);
+    $rolePermissionController = $app->make(
+        RolePermissionController::class
+    );
+
     $accessService = $app->make(UserAccessService::class);
 
     $router->group([
@@ -44,140 +49,106 @@ return static function (
     ], static function (Router $router) use (
         $roleController,
         $permissionController,
+        $rolePermissionController,
         $accessService
     ): void {
         // Role management routes.
         $router->get(
             '/roles',
             [$roleController, 'index'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'roles.view'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'roles.view')]
         );
 
         $router->get(
             '/roles/{id}',
             [$roleController, 'show'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'roles.view'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'roles.view')]
         );
 
         $router->post(
             '/roles',
             [$roleController, 'store'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'roles.create'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'roles.create')]
         );
 
         $router->put(
             '/roles/{id}',
             [$roleController, 'update'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'roles.update'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'roles.update')]
         );
 
         $router->patch(
             '/roles/{id}',
             [$roleController, 'update'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'roles.update'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'roles.update')]
         );
 
         $router->delete(
             '/roles/{id}',
             [$roleController, 'destroy'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'roles.delete'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'roles.delete')]
         );
 
         // Permission management routes.
         $router->get(
             '/permissions',
             [$permissionController, 'index'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'permissions.view'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'permissions.view')]
         );
 
         $router->get(
             '/permissions/{id}',
             [$permissionController, 'show'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'permissions.view'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'permissions.view')]
         );
 
         $router->post(
             '/permissions',
             [$permissionController, 'store'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'permissions.create'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'permissions.create')]
         );
 
         $router->put(
             '/permissions/{id}',
             [$permissionController, 'update'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'permissions.update'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'permissions.update')]
         );
 
         $router->patch(
             '/permissions/{id}',
             [$permissionController, 'update'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'permissions.update'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'permissions.update')]
         );
 
         $router->delete(
             '/permissions/{id}',
             [$permissionController, 'destroy'],
-            [
-                new PermissionMiddleware(
-                    $accessService,
-                    'permissions.delete'
-                ),
-            ]
+            [new PermissionMiddleware($accessService, 'permissions.delete')]
+        );
+
+        // Role permission management routes.
+        $router->get(
+            '/roles/{id}/permissions',
+            [$rolePermissionController, 'index'],
+            [new PermissionMiddleware($accessService, 'roles.view')]
+        );
+
+        $router->post(
+            '/roles/{id}/permissions/{permissionId}',
+            [$rolePermissionController, 'assign'],
+            [new PermissionMiddleware($accessService, 'roles.update')]
+        );
+
+        $router->delete(
+            '/roles/{id}/permissions/{permissionId}',
+            [$rolePermissionController, 'remove'],
+            [new PermissionMiddleware($accessService, 'roles.update')]
+        );
+
+        $router->put(
+            '/roles/{id}/permissions',
+            [$rolePermissionController, 'sync'],
+            [new PermissionMiddleware($accessService, 'roles.update')]
         );
     });
 };
