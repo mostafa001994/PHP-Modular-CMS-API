@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Core\Http;
 
+use App\Modules\User\Models\User;
+
 class Request
 {
     private array $jsonData = [];
 
     private array $headers = [];
+
+    private ?User $authenticatedUser = null;
+
+    private ?array $currentAccessToken = null;
 
     public function __construct()
     {
@@ -95,6 +101,26 @@ class Request
     public function ip(): string
     {
         return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    }
+
+    public function setUser(User $user): void
+    {
+        $this->authenticatedUser = $user;
+    }
+
+    public function user(): ?User
+    {
+        return $this->authenticatedUser;
+    }
+
+    public function setAccessToken(array $token): void
+    {
+        $this->currentAccessToken = $token;
+    }
+
+    public function accessToken(): ?array
+    {
+        return $this->currentAccessToken;
     }
 
     private function parseJsonInput(): void
