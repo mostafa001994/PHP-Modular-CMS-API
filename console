@@ -7,6 +7,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 use App\Core\Application;
 use App\Core\Database\MigrationManager;
 use App\Core\Database\MigrationCreator;
+use App\Core\Database\SeederManager;
 use App\Providers\AppServiceProvider;
 use App\Core\Modules\ModuleManager;
 
@@ -42,6 +43,7 @@ try {
     if (
         $command === 'migrate'
         || $command === 'migrate:rollback'
+        || $command === 'db:seed'
     ) {
         $app = require __DIR__ . '/bootstrap/app.php';
 
@@ -49,6 +51,29 @@ try {
             throw new RuntimeException(
                 'Application bootstrap did not return an Application instance.'
             );
+        }
+
+        if ($command === 'db:seed') {
+            $moduleName = $argv[2] ?? null;
+
+            $seederManager = $app->make(SeederManager::class);
+
+            $results = $seederManager->run(
+                is_string($moduleName) ? $moduleName : null
+            );
+
+            if ($results === []) {
+                echo "Nothing to seed.\n";
+                exit(0);
+            }
+
+            echo "Seeders executed successfully:\n";
+
+            foreach ($results as $seeder) {
+                echo "  - {$seeder}\n";
+            }
+
+            exit(0);
         }
 
         $migrationManager = $app->make(MigrationManager::class);
@@ -90,6 +115,7 @@ try {
     echo "  make:migration <name> <module>\n";
     echo "  migrate\n";
     echo "  migrate:rollback\n";
+    echo "  db:seed [module]\n";
 
     exit($command === null ? 0 : 1);
 } catch (Throwable $exception) {

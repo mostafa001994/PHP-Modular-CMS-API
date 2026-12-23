@@ -4,11 +4,24 @@ A modular CMS and RESTful API built with PHP.
 
 ## Overview
 
-PHP Modular CMS API is a backend project built with a modular architecture and a RESTful API approach.
+PHP Modular CMS API is a backend project built with a custom modular architecture and a RESTful API approach.
 
-The project uses a custom lightweight PHP framework architecture inspired by Laravel concepts, including dependency injection, service providers, modular routing, database management, query building, and migrations.
+The project follows a lightweight PHP framework architecture inspired by Laravel concepts, including:
 
-Each module can contain its own routes, providers, models, services, and database migrations.
+- Dependency Injection Container
+- Application Lifecycle and Bootstrap
+- Service Providers
+- Modular Routing and Module Management
+- Middleware Pipeline
+- Request Validation and DTOs
+- Database Management and Query Builder
+- Modular Database Migrations and Seeders
+- Authentication and Authorization
+- Role-Based Access Control (RBAC)
+
+The architecture is designed to be extensible, maintainable, and suitable for building modular backend applications.
+
+Each module can contain its own controllers, models, services, repositories, requests, DTOs, providers, routes, migrations, and seeders.
 
 ## Requirements
 
@@ -40,21 +53,65 @@ Install dependencies:
 composer install
 ```
 
-Configure your database connection in:
+Configure the database connection in:
 
 ```text
 config/database.php
 ```
 
+Run database migrations:
+
+```bash
+php console migrate
+```
+
+Run database seeders:
+
+```bash
+php console db:seed
+```
+
 ## Console Commands
 
-### Create a migration
+### Create a Migration
 
 ```bash
 php console make:migration create_test_table User
 ```
 
-The command creates a migration file inside the specified module's `Migrations` directory.
+Creates a migration file inside the specified module's `Migrations` directory.
+
+### Run Migrations
+
+```bash
+php console migrate
+```
+
+Executes all pending migrations from enabled modules.
+
+### Rollback Migrations
+
+```bash
+php console migrate:rollback
+```
+
+Rolls back the latest migration batch.
+
+### Run Database Seeders
+
+```bash
+php console db:seed
+```
+
+Executes seeders from all enabled modules.
+
+Run seeders for a specific module:
+
+```bash
+php console db:seed Access
+```
+
+Seeders are designed to be reusable and safe to execute repeatedly when their implementations support idempotent operations.
 
 ## Project Structure
 
@@ -64,54 +121,60 @@ PHP-Modular-CMS-API/
 ├── app/
 │   ├── Core/
 │   │   ├── Application.php
-│   │   │
 │   │   ├── Container/
-│   │   │   └── Container.php
-│   │   │
 │   │   ├── Database/
 │   │   │   ├── DatabaseManager.php
 │   │   │   ├── QueryBuilder.php
 │   │   │   ├── Migration.php
 │   │   │   ├── MigrationManager.php
-│   │   │   └── MigrationCreator.php
-│   │   │
+│   │   │   ├── MigrationCreator.php
+│   │   │   ├── SeederInterface.php
+│   │   │   └── SeederManager.php
+│   │   ├── DTO/
 │   │   ├── Exceptions/
-│   │   │   ├── ExceptionHandler.php
-│   │   │   └── HttpException.php
-│   │   │
 │   │   ├── Http/
-│   │   │   ├── Request.php
-│   │   │   └── Router.php
-│   │   │
 │   │   ├── Middleware/
-│   │   │   └── TestMiddleware.php
-│   │   │
 │   │   ├── Modules/
-│   │   │   └── ModuleManager.php
-│   │   │
 │   │   ├── Providers/
-│   │   │   └── ServiceProvider.php
-│   │   │
 │   │   └── Validation/
-│   │       ├── Validator.php
-│   │       └── ValidationException.php
 │   │
 │   ├── Modules/
-│   │   └── User/
+│   │   ├── User/
+│   │   │   ├── Controllers/
+│   │   │   ├── DTOs/
+│   │   │   ├── Models/
+│   │   │   ├── Providers/
+│   │   │   ├── Requests/
+│   │   │   ├── Resources/
+│   │   │   ├── Routes/
+│   │   │   ├── Services/
+│   │   │   ├── Migrations/
+│   │   │   └── module.php
+│   │   │
+│   │   ├── Auth/
+│   │   │   ├── Contracts/
+│   │   │   ├── Controllers/
+│   │   │   ├── DTOs/
+│   │   │   ├── Middleware/
+│   │   │   ├── Models/
+│   │   │   ├── Providers/
+│   │   │   ├── Repositories/
+│   │   │   ├── Requests/
+│   │   │   ├── Routes/
+│   │   │   ├── Services/
+│   │   │   ├── Migrations/
+│   │   │   └── module.php
+│   │   │
+│   │   └── Access/
+│   │       ├── Controllers/
+│   │       ├── Middleware/
 │   │       ├── Models/
-│   │       │   └── User.php
-│   │       │
-│   │       ├── Services/
-│   │       │   └── UserService.php
-│   │       │
-│   │       ├── Migrations/
-│   │       │
-│   │       ├── Routes/
-│   │       │   └── api.php
-│   │       │
 │   │       ├── Providers/
-│   │       │   └── UserServiceProvider.php
-│   │       │
+│   │       ├── Repositories/
+│   │       ├── Routes/
+│   │       ├── Seeders/
+│   │       ├── Services/
+│   │       ├── Migrations/
 │   │       └── module.php
 │   │
 │   └── Providers/
@@ -130,16 +193,10 @@ PHP-Modular-CMS-API/
 ├── public/
 │   └── index.php
 │
+├── storage/
+│   └── logs/
+│
 ├── tests/
-│   ├── application-test.php
-│   ├── module-test.php
-│   ├── provider-test.php
-│   ├── container-test.php
-│   ├── database-test.php
-│   ├── query-builder-test.php
-│   ├── migration-test.php
-│   ├── migration-creator-test.php
-│   └── user-model-test.php
 │
 ├── console
 ├── vendor/
@@ -151,45 +208,151 @@ PHP-Modular-CMS-API/
 
 ## Architecture
 
-The project follows a modular architecture with the following core components:
+The project follows a modular architecture with a custom application core.
 
-- **Application:** Main application lifecycle and bootstrap management.
-- **Container:** Dependency injection and service resolution.
-- **Router:** HTTP routing and route parameter handling.
-- **Middleware:** Request processing and middleware execution.
-- **Validation:** Request data validation.
-- **Service Providers:** Application and module service registration.
-- **Module Manager:** Module discovery, registration, and route loading.
-- **Database Manager:** Database connection management.
-- **Query Builder:** Fluent database query construction.
-- **Migration Manager:** Database migration execution and rollback.
-- **Migration Creator:** Automatic migration file generation.
+### Core Components
 
-## User Module
+- **Application:** Manages application initialization and lifecycle.
+- **Container:** Provides dependency injection and automatic dependency resolution.
+- **Router:** Handles HTTP routes, route parameters, and middleware registration.
+- **Middleware:** Processes requests through a middleware pipeline.
+- **Validation:** Provides reusable request validation.
+- **DTO:** Transfers structured and type-safe data between application layers.
+- **Service Providers:** Register application and module dependencies.
+- **Module Manager:** Discovers enabled modules and registers their providers and routes.
+- **Database Manager:** Manages PDO database connections.
+- **Query Builder:** Provides a fluent database query interface with prepared statements.
+- **Migration Manager:** Executes and rolls back module-specific migrations.
+- **Migration Creator:** Generates migration files.
+- **Seeder Manager:** Discovers and executes module-specific database seeders.
 
-The User module is the first application module.
+## Modules
 
-It currently includes:
+### User Module
 
-- User model
-- User service
-- User module service provider
-- User API routes
-- Module-specific migrations
+Responsible for user management.
 
-The User model supports basic user operations, including creating, retrieving, updating, and deleting users.
+Features include:
+
+- User model and service
+- User CRUD operations
+- User profile management
+- User repositories and data access
+- DTO-based data transfer
+- Request validation
+- User resources
+- Pagination
+
+### Auth Module
+
+Responsible for authentication and token management.
+
+Features include:
+
+- OTP-based authentication
+- SMS sender contract
+- Configurable OTP verification service
+- OTP expiration and attempt limits
+- Request cooldown and rate limiting
+- Automatic registration for new mobile numbers
+- Login for existing users
+- Personal access tokens
+- Bearer token authentication middleware
+- Logout
+- Logout from all devices
+- Authenticated user endpoint
+
+### Access Module
+
+Responsible for authorization and access control.
+
+Features include:
+
+- Role management
+- Permission management
+- User-role relationships
+- Role-permission relationships
+- User access service
+- Role middleware
+- Permission middleware
+- Authenticated user access information
+- Initial roles and permissions seeding
+
+The project uses Role-Based Access Control (RBAC) to manage user permissions.
+
+Initial roles include:
+
+- `super_admin`
+- `admin`
+- `editor`
+- `author`
+- `customer`
+
+Example permission identifiers:
+
+- `users.view`
+- `users.create`
+- `users.update`
+- `users.delete`
+- `posts.view`
+- `posts.create`
+- `posts.publish`
+- `media.view`
+- `media.upload`
+
+## Authentication
+
+Authentication is based on mobile number verification using OTP.
+
+The authentication flow:
+
+1. The client requests an OTP.
+2. The system generates and sends a verification code.
+3. The client submits the mobile number and OTP.
+4. The system verifies the code.
+5. Existing users are authenticated; new users are registered automatically.
+6. An access token is issued.
+7. The client uses the Bearer token for protected endpoints.
+
+Example protected request:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+## Authorization
+
+The Access module provides role and permission checks through middleware.
+
+Examples of permission identifiers:
+
+```text
+users.view
+users.create
+users.update
+users.delete
+posts.publish
+media.upload
+```
+
+Authentication and authorization are separate concerns:
+
+- Authentication identifies the user.
+- Authorization determines what the user is allowed to do.
 
 ## Database
 
 The project supports MySQL and SQLite through PDO.
 
-Database operations are handled by the custom Query Builder, which uses prepared statements for parameter binding.
+Database operations use prepared statements for parameter binding.
 
-Migrations are organized inside individual modules.
+Migrations and seeders are organized inside individual modules, allowing each module to manage its own database structure and initial data.
 
 ## Testing
 
-Run individual tests using PHP:
+The project includes individual PHP test scripts for core components and modules.
+
+Run tests using PHP:
 
 ```bash
 php tests/application-test.php
@@ -202,6 +365,20 @@ php tests/migration-test.php
 php tests/migration-creator-test.php
 php tests/user-model-test.php
 ```
+
+Additional tests can be added as new modules and features are implemented.
+
+## Development Status
+
+This project is actively under development.
+
+Planned modules and improvements include:
+
+- Blog and content management
+- Media management
+- Additional authorization features
+- Expanded API resources and documentation
+- Additional automated tests
 
 ## License
 
