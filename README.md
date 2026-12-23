@@ -113,6 +113,14 @@ php console db:seed Access
 
 Seeders are designed to be reusable and safe to execute repeatedly when their implementations support idempotent operations.
 
+
+
+### Super admin assignment command
+
+```bash
+php console access:assign-super-admin 09388683852
+```
+
 ## Project Structure
 
 ```text

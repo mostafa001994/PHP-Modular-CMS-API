@@ -8,8 +8,9 @@ use App\Core\Application;
 use App\Core\Database\MigrationManager;
 use App\Core\Database\MigrationCreator;
 use App\Core\Database\SeederManager;
-use App\Providers\AppServiceProvider;
-use App\Core\Modules\ModuleManager;
+use App\Modules\Access\Services\RoleService;
+use App\Modules\Access\Services\UserAccessService;
+use App\Modules\User\Services\UserService;
 
 try {
     $command = $argv[1] ?? null;
@@ -44,6 +45,7 @@ try {
         $command === 'migrate'
         || $command === 'migrate:rollback'
         || $command === 'db:seed'
+        || $command === 'access:assign-super-admin'
     ) {
         $app = require __DIR__ . '/bootstrap/app.php';
 
@@ -51,6 +53,71 @@ try {
             throw new RuntimeException(
                 'Application bootstrap did not return an Application instance.'
             );
+        }
+
+        if ($command === 'access:assign-super-admin') {
+            $mobile = $argv[2] ?? null;
+
+            if (
+                !is_string($mobile)
+                || trim($mobile) === ''
+            ) {
+                throw new RuntimeException(
+                    'Usage: php console access:assign-super-admin <mobile>'
+                );
+            }
+
+            $mobile = trim($mobile);
+
+            $userService = $app->make(UserService::class);
+            $roleService = $app->make(RoleService::class);
+            $accessService = $app->make(UserAccessService::class);
+
+            $user = $userService->findByMobile($mobile);
+
+            if ($user === null) {
+                throw new RuntimeException(
+                    'User with the specified mobile number was not found.'
+                );
+            }
+
+            if ($user->getAttribute('status') !== 'active') {
+                throw new RuntimeException(
+                    'The user account must be active.'
+                );
+            }
+
+            if ($user->getAttribute('mobile_verified_at') === null) {
+                throw new RuntimeException(
+                    'The user mobile number must be verified.'
+                );
+            }
+
+            $superAdminRole = $roleService->findBySlug(
+                'super_admin'
+            );
+
+            if ($superAdminRole === null) {
+                throw new RuntimeException(
+                    'Super admin role not found. Run the Access seeder first.'
+                );
+            }
+
+            if ($accessService->hasRole($user, 'super_admin')) {
+                echo "User already has the super_admin role.\n";
+                exit(0);
+            }
+
+            $accessService->assignRole(
+                $user,
+                $superAdminRole->getId()
+            );
+
+            echo "Super admin role assigned successfully.\n";
+            echo "User ID: {$user->getId()}\n";
+            echo "Mobile: {$mobile}\n";
+
+            exit(0);
         }
 
         if ($command === 'db:seed') {
@@ -116,6 +183,7 @@ try {
     echo "  migrate\n";
     echo "  migrate:rollback\n";
     echo "  db:seed [module]\n";
+    echo "  access:assign-super-admin <mobile>\n";
 
     exit($command === null ? 0 : 1);
 } catch (Throwable $exception) {
