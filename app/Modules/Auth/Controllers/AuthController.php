@@ -7,9 +7,15 @@ namespace App\Modules\Auth\Controllers;
 use App\Core\Http\Controllers\BaseController;
 use App\Core\Http\JsonResponse;
 use App\Core\Http\Request;
+use App\Modules\Auth\Services\AuthService;
 
 final class AuthController extends BaseController
 {
+    public function __construct(
+        private readonly AuthService $authService
+    ) {
+    }
+
     public function me(Request $request): never
     {
         $user = $request->user();
@@ -33,6 +39,34 @@ final class AuthController extends BaseController
                 ),
             ],
             message: 'Authenticated user retrieved successfully.'
+        );
+    }
+
+    public function logout(Request $request): never
+    {
+        $accessToken = $request->accessToken();
+
+        if ($accessToken === null) {
+            JsonResponse::error(
+                message: 'Unauthenticated.',
+                statusCode: 401
+            );
+        }
+
+        $revoked = $this->authService->logout(
+            (int) $accessToken['id']
+        );
+
+        if (!$revoked) {
+            JsonResponse::error(
+                message: 'Could not revoke access token.',
+                statusCode: 500
+            );
+        }
+
+        JsonResponse::success(
+            data: null,
+            message: 'You have successfully logged out.'
         );
     }
 }

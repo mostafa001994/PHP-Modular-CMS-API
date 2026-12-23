@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Services;
 
-use App\Modules\Auth\Services\TokenService;
 use App\Modules\User\DTOs\CreateUserDTO;
-use App\Modules\User\Models\User;
 use App\Modules\User\Services\UserService;
 use DateTimeImmutable;
 use RuntimeException;
@@ -81,5 +79,17 @@ final class AuthService
                 ),
             ],
         ];
+    }
+
+    // Revoke the current access token.
+    public function logout(int $tokenId): bool
+    {
+        if ($tokenId <= 0) {
+            throw new RuntimeException(
+                'Invalid access token.'
+            );
+        }
+
+        return $this->tokenService->revoke($tokenId);
     }
 }

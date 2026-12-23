@@ -23,25 +23,14 @@ return function (
         $authController,
         $authMiddleware
     ): void {
-        // Public OTP routes.
-        $router->post(
-            '/otp/request',
-            [$otpController, 'requestCode']
-        );
+        $router->post('/otp/request', [$otpController, 'requestCode']);
+        $router->post('/otp/verify', [$otpController, 'verify']);
 
-        $router->post(
-            '/otp/verify',
-            [$otpController, 'verify']
-        );
-
-        // Protected authentication routes.
         $router->group([
             'middleware' => [$authMiddleware],
         ], function (Router $router) use ($authController): void {
-            $router->get(
-                '/me',
-                [$authController, 'me']
-            );
+            $router->get('/me', [$authController, 'me']);
+            $router->post('/logout', [$authController, 'logout']);
         });
     });
 };
