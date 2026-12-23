@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Access\Services;
+
+use App\Modules\Access\Models\Role;
+use App\Modules\Access\Repositories\UserRoleRepository;
+use InvalidArgumentException;
+
+final class RoleService
+{
+    public function __construct(
+        private readonly Role $roleModel,
+        private readonly UserRoleRepository $userRoleRepository
+    ) {
+    }
+
+    // Get all roles.
+    public function getAll(): array
+    {
+        return $this->roleModel->all();
+    }
+
+    // Find role by ID.
+    public function findById(int|string $id): ?Role
+    {
+        return $this->roleModel->find($id);
+    }
+
+    // Find role by slug.
+    public function findBySlug(string $slug): ?Role
+    {
+        return $this->roleModel->findBySlug($slug);
+    }
+
+    // Create a role.
+    public function create(array $data): Role
+    {
+        return $this->roleModel->create($data);
+    }
+
+    // Update a role.
+    public function update(int|string $id, array $data): bool
+    {
+        $role = $this->findById($id);
+
+        if ($role === null) {
+            throw new InvalidArgumentException('Role not found.');
+        }
+
+        return $role->update($data);
+    }
+
+    // Delete a role.
+    public function delete(int|string $id): bool
+    {
+        $role = $this->findById($id);
+
+        if ($role === null) {
+            return false;
+        }
+
+        return $role->delete();
+    }
+
+    // Assign a role to a user.
+    public function assignToUser(
+        int|string $userId,
+        int|string $roleId
+    ): bool {
+        if ($this->findById($roleId) === null) {
+            throw new InvalidArgumentException('Role not found.');
+        }
+
+        return $this->userRoleRepository->assign($userId, $roleId);
+    }
+
+    // Remove a role from a user.
+    public function removeFromUser(
+        int|string $userId,
+        int|string $roleId
+    ): bool {
+        return $this->userRoleRepository->remove($userId, $roleId);
+    }
+
+    // Replace all roles assigned to a user.
+    public function syncUserRoles(
+        int|string $userId,
+        array $roleIds
+    ): void {
+        foreach ($roleIds as $roleId) {
+            if ($this->findById($roleId) === null) {
+                throw new InvalidArgumentException(
+                    "Role not found: {$roleId}"
+                );
+            }
+        }
+
+        $this->userRoleRepository->sync($userId, $roleIds);
+    }
+
+    // Get all roles assigned to a user.
+    public function getUserRoles(int|string $userId): array
+    {
+        return $this->userRoleRepository->getRoles($userId);
+    }
+
+    // Check whether a user has a role.
+    public function userHasRole(
+        int|string $userId,
+        int|string $roleId
+    ): bool {
+        return $this->userRoleRepository->exists($userId, $roleId);
+    }
+}
