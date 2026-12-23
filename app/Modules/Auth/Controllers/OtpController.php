@@ -9,13 +9,16 @@ use App\Core\Http\JsonResponse;
 use App\Core\Http\Request;
 use App\Modules\Auth\Requests\RequestOtpRequest;
 use App\Modules\Auth\Requests\VerifyOtpRequest;
+use App\Modules\Auth\Services\AuthService;
 use App\Modules\Auth\Services\OtpService;
+use InvalidArgumentException;
 use RuntimeException;
 
 final class OtpController extends BaseController
 {
     public function __construct(
-        private readonly OtpService $otpService
+        private readonly OtpService $otpService,
+        private readonly AuthService $authService
     ) {
     }
 
@@ -56,18 +59,18 @@ final class OtpController extends BaseController
         $code = $formRequest->input('code');
 
         try {
-            $this->otpService->verifyCode(
+            $result = $this->authService->authenticate(
                 mobile: $mobile,
                 code: $code
             );
 
             JsonResponse::success(
-                data: [
-                    'verified' => true,
-                ],
-                message: 'Verification code verified successfully.'
+                data: $result,
+                message: 'You have successfully authenticated.'
             );
-        } catch (RuntimeException $exception) {
+        } catch (
+            RuntimeException | InvalidArgumentException $exception
+        ) {
             JsonResponse::error(
                 message: $exception->getMessage(),
                 statusCode: 422

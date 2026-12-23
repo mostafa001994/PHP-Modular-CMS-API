@@ -11,6 +11,7 @@ use App\Core\Providers\ServiceProvider;
 use App\Modules\Auth\Contracts\SmsSenderInterface;
 use App\Modules\Auth\Repositories\OtpVerificationRepository;
 use App\Modules\Auth\Repositories\PersonalAccessTokenRepository;
+use App\Modules\Auth\Services\AuthService;
 use App\Modules\Auth\Services\FakeSmsSender;
 use App\Modules\Auth\Services\TokenService;
 
@@ -41,6 +42,10 @@ final class AuthServiceProvider implements ServiceProvider
 
         $app->container()->singleton(
             TokenService::class
+        );
+
+        $app->container()->singleton(
+            AuthService::class
         );
     }
 
