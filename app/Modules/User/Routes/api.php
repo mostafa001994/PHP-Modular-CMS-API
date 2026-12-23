@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Core\Application;
 use App\Core\Http\Router;
+use App\Modules\Access\Middleware\PermissionMiddleware;
+use App\Modules\Access\Services\UserAccessService;
+use App\Modules\Auth\Middleware\AuthMiddleware;
 use App\Modules\User\Controllers\UserController;
 
 return function (
@@ -11,38 +14,82 @@ return function (
     Application $app
 ): void {
     $userController = $app->make(UserController::class);
+    $authMiddleware = $app->make(AuthMiddleware::class);
+    $accessService = $app->make(UserAccessService::class);
 
     $router->group([
-        'prefix' => '/api/v1',
-    ], function (Router $router) use ($userController): void {
+        'prefix' => '/api/v1/admin',
+        'middleware' => [
+            $authMiddleware,
+        ],
+    ], function (Router $router) use (
+        $userController,
+        $accessService
+    ): void {
         $router->get(
             '/users',
-            [$userController, 'index']
+            [$userController, 'index'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'users.view'
+                ),
+            ]
         );
 
         $router->get(
             '/users/{id}',
-            [$userController, 'show']
+            [$userController, 'show'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'users.view'
+                ),
+            ]
         );
 
         $router->post(
             '/users',
-            [$userController, 'store']
+            [$userController, 'store'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'users.create'
+                ),
+            ]
         );
 
         $router->put(
             '/users/{id}',
-            [$userController, 'update']
+            [$userController, 'update'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'users.update'
+                ),
+            ]
         );
 
         $router->patch(
             '/users/{id}',
-            [$userController, 'update']
+            [$userController, 'update'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'users.update'
+                ),
+            ]
         );
 
         $router->delete(
             '/users/{id}',
-            [$userController, 'destroy']
+            [$userController, 'destroy'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'users.delete'
+                ),
+            ]
         );
     });
 };
