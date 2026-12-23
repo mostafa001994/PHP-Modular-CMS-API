@@ -12,6 +12,7 @@ use App\Modules\Access\Repositories\RolePermissionRepository;
 use App\Modules\Access\Repositories\UserRoleRepository;
 use App\Modules\Access\Services\PermissionService;
 use App\Modules\Access\Services\RoleService;
+use App\Modules\Access\Services\UserAccessService;
 
 final class AccessServiceProvider implements ServiceProvider
 {
@@ -32,11 +33,19 @@ final class AccessServiceProvider implements ServiceProvider
             RolePermissionRepository::class
         );
 
-        $container->bind(RoleService::class, RoleService::class);
+        $container->bind(
+            RoleService::class,
+            RoleService::class
+        );
 
         $container->bind(
             PermissionService::class,
             PermissionService::class
+        );
+
+        $container->bind(
+            UserAccessService::class,
+            UserAccessService::class
         );
     }
 
