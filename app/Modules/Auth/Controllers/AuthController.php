@@ -69,4 +69,27 @@ final class AuthController extends BaseController
             message: 'You have successfully logged out.'
         );
     }
+
+    public function logoutAll(Request $request): never
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            JsonResponse::error(
+                message: 'Unauthenticated.',
+                statusCode: 401
+            );
+        }
+
+        $revokedTokens = $this->authService->logoutAll(
+            $user->getId()
+        );
+
+        JsonResponse::success(
+            data: [
+                'revoked_tokens' => $revokedTokens,
+            ],
+            message: 'You have successfully logged out from all devices.'
+        );
+    }
 }

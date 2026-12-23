@@ -92,4 +92,16 @@ final class AuthService
 
         return $this->tokenService->revoke($tokenId);
     }
+
+    // Revoke all access tokens belonging to a user.
+    public function logoutAll(int|string $userId): int
+    {
+        if ((int) $userId <= 0) {
+            throw new RuntimeException(
+                'Invalid user ID.'
+            );
+        }
+
+        return $this->tokenService->revokeAllForUser($userId);
+    }
 }

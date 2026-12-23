@@ -31,6 +31,7 @@ return function (
         ], function (Router $router) use ($authController): void {
             $router->get('/me', [$authController, 'me']);
             $router->post('/logout', [$authController, 'logout']);
+            $router->post('/logout-all', [$authController, 'logoutAll']);
         });
     });
 };
