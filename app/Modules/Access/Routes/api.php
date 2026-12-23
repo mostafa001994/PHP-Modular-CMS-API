@@ -8,6 +8,7 @@ use App\Modules\Access\Controllers\AccessController;
 use App\Modules\Access\Controllers\PermissionController;
 use App\Modules\Access\Controllers\RoleController;
 use App\Modules\Access\Controllers\RolePermissionController;
+use App\Modules\Access\Controllers\UserRoleController;
 use App\Modules\Access\Middleware\PermissionMiddleware;
 use App\Modules\Access\Services\UserAccessService;
 use App\Modules\Auth\Middleware\AuthMiddleware;
@@ -35,9 +36,12 @@ return static function (
 
     $roleController = $app->make(RoleController::class);
     $permissionController = $app->make(PermissionController::class);
+
     $rolePermissionController = $app->make(
         RolePermissionController::class
     );
+
+    $userRoleController = $app->make(UserRoleController::class);
 
     $accessService = $app->make(UserAccessService::class);
 
@@ -50,6 +54,7 @@ return static function (
         $roleController,
         $permissionController,
         $rolePermissionController,
+        $userRoleController,
         $accessService
     ): void {
         // Role management routes.
@@ -149,6 +154,31 @@ return static function (
             '/roles/{id}/permissions',
             [$rolePermissionController, 'sync'],
             [new PermissionMiddleware($accessService, 'roles.update')]
+        );
+
+        // User role management routes.
+        $router->get(
+            '/users/{id}/roles',
+            [$userRoleController, 'index'],
+            [new PermissionMiddleware($accessService, 'users.view')]
+        );
+
+        $router->post(
+            '/users/{id}/roles/{roleId}',
+            [$userRoleController, 'assign'],
+            [new PermissionMiddleware($accessService, 'users.update')]
+        );
+
+        $router->delete(
+            '/users/{id}/roles/{roleId}',
+            [$userRoleController, 'remove'],
+            [new PermissionMiddleware($accessService, 'users.update')]
+        );
+
+        $router->put(
+            '/users/{id}/roles',
+            [$userRoleController, 'sync'],
+            [new PermissionMiddleware($accessService, 'users.update')]
         );
     });
 };
