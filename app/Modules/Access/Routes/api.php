@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Application;
 use App\Core\Http\Router;
 use App\Modules\Access\Controllers\AccessController;
+use App\Modules\Access\Controllers\PermissionController;
 use App\Modules\Access\Controllers\RoleController;
 use App\Modules\Access\Middleware\PermissionMiddleware;
 use App\Modules\Access\Services\UserAccessService;
@@ -32,6 +33,7 @@ return static function (
     });
 
     $roleController = $app->make(RoleController::class);
+    $permissionController = $app->make(PermissionController::class);
     $accessService = $app->make(UserAccessService::class);
 
     $router->group([
@@ -41,8 +43,10 @@ return static function (
         ],
     ], static function (Router $router) use (
         $roleController,
+        $permissionController,
         $accessService
     ): void {
+        // Role management routes.
         $router->get(
             '/roles',
             [$roleController, 'index'],
@@ -105,6 +109,73 @@ return static function (
                 new PermissionMiddleware(
                     $accessService,
                     'roles.delete'
+                ),
+            ]
+        );
+
+        // Permission management routes.
+        $router->get(
+            '/permissions',
+            [$permissionController, 'index'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'permissions.view'
+                ),
+            ]
+        );
+
+        $router->get(
+            '/permissions/{id}',
+            [$permissionController, 'show'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'permissions.view'
+                ),
+            ]
+        );
+
+        $router->post(
+            '/permissions',
+            [$permissionController, 'store'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'permissions.create'
+                ),
+            ]
+        );
+
+        $router->put(
+            '/permissions/{id}',
+            [$permissionController, 'update'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'permissions.update'
+                ),
+            ]
+        );
+
+        $router->patch(
+            '/permissions/{id}',
+            [$permissionController, 'update'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'permissions.update'
+                ),
+            ]
+        );
+
+        $router->delete(
+            '/permissions/{id}',
+            [$permissionController, 'destroy'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'permissions.delete'
                 ),
             ]
         );
