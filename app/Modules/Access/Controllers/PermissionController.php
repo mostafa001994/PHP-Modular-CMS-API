@@ -108,11 +108,19 @@ final class PermissionController extends BaseController
         }
 
         try {
-            $this->permissionService->update($id, $data);
+            $this->permissionService->update(
+                $id,
+                $data,
+                $request->user()
+            );
+
         } catch (InvalidArgumentException $exception) {
-            $statusCode = $exception->getMessage() === 'Permission not found.'
-                ? 404
-                : 422;
+            $statusCode = match ($exception->getMessage()) {
+                'Permission not found.' => 404,
+                'Only a super administrator can modify system permissions.' => 403,
+                'System permission slugs cannot be changed.' => 422,
+                default => 422,
+            };
 
             JsonResponse::error(
                 message: $exception->getMessage(),

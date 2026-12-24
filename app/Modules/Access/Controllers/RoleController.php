@@ -94,12 +94,16 @@ final class RoleController extends BaseController
         try {
             $this->roleService->update(
                 $parameters['id'],
-                $data
+                $data,
+                $request->user()
             );
         } catch (InvalidArgumentException $exception) {
-            $statusCode = $exception->getMessage() === 'Role not found.'
-                ? 404
-                : 422;
+            $statusCode = match ($exception->getMessage()) {
+                'Role not found.' => 404,
+                'Only a super administrator can modify system roles.' => 403,
+                'System role slugs cannot be changed.' => 422,
+                default => 422,
+            };
 
             JsonResponse::error(
                 message: $exception->getMessage(),

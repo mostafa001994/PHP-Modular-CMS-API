@@ -83,14 +83,24 @@ final class RolePermissionController extends BaseController
         }
 
         try {
-            $this->permissionService->assignToRole(
+            $this->permissionService->assignToRoleByActor(
                 $roleId,
-                $permissionId
+                $permissionId,
+                $request->user()
             );
+
         } catch (InvalidArgumentException $exception) {
+            $statusCode = match ($exception->getMessage()) {
+                'Role not found.' => 404,
+                'Permission not found.' => 404,
+                'Only a super administrator can modify system permissions.' => 403,
+                'Super administrator permissions cannot be modified.' => 403,
+                default => 422,
+            };
+
             JsonResponse::error(
                 message: $exception->getMessage(),
-                statusCode: 404
+                statusCode: $statusCode
             );
         }
 
@@ -129,10 +139,24 @@ final class RolePermissionController extends BaseController
             );
         }
 
-        $removed = $this->permissionService->removeFromRole(
-            $roleId,
-            $permissionId
-        );
+        try {
+            $removed = $this->permissionService->removeFromRoleByActor(
+                $roleId,
+                $permissionId,
+                $request->user()
+            );
+        } catch (InvalidArgumentException $exception) {
+            $statusCode = match ($exception->getMessage()) {
+                'Only a super administrator can modify system permissions.' => 403,
+                'Super administrator permissions cannot be modified.' => 403,
+                default => 422,
+            };
+
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: $statusCode
+            );
+        }
 
         if (!$removed) {
             JsonResponse::error(
@@ -199,14 +223,23 @@ final class RolePermissionController extends BaseController
         }
 
         try {
-            $this->permissionService->syncRolePermissions(
+            $this->permissionService->syncRolePermissionsByActor(
                 $roleId,
-                $permissionIds
+                $permissionIds,
+                $request->user()
             );
         } catch (InvalidArgumentException $exception) {
+            $statusCode = match ($exception->getMessage()) {
+                'Role not found.' => 404,
+                'Permission not found.' => 404,
+                'Only a super administrator can modify system permissions.' => 403,
+                'Super administrator permissions cannot be modified.' => 403,
+                default => 422,
+            };
+
             JsonResponse::error(
                 message: $exception->getMessage(),
-                statusCode: 422
+                statusCode: $statusCode
             );
         }
 

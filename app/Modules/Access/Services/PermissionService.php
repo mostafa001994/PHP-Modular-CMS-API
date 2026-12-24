@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Access\Services;
 
 use App\Modules\Access\Models\Permission;
+use App\Modules\Access\Models\Role;
 use App\Modules\Access\Repositories\RolePermissionRepository;
+use App\Modules\User\Models\User;
 use InvalidArgumentException;
 
 final class PermissionService
@@ -34,9 +36,19 @@ final class PermissionService
         'media.delete',
     ];
 
+    private const SYSTEM_ROLES = [
+        'super_admin',
+        'admin',
+        'editor',
+        'author',
+        'customer',
+    ];
+
     public function __construct(
         private readonly Permission $permissionModel,
-        private readonly RolePermissionRepository $rolePermissionRepository
+        private readonly Role $roleModel,
+        private readonly RolePermissionRepository $rolePermissionRepository,
+        private readonly UserAccessService $userAccessService
     ) {
     }
 
@@ -65,14 +77,32 @@ final class PermissionService
     }
 
     // Update a permission.
-    public function update(int|string $id, array $data): bool
-    {
+    public function update(
+        int|string $id,
+        array $data,
+        User $actor
+    ): bool {
         $permission = $this->findById($id);
 
         if ($permission === null) {
             throw new InvalidArgumentException(
                 'Permission not found.'
             );
+        }
+
+        $slug = $permission->getAttribute('slug');
+
+        if (in_array($slug, self::SYSTEM_PERMISSIONS, true)) {
+            $this->ensureSuperAdminActor($actor);
+
+            if (
+                array_key_exists('slug', $data)
+                && $data['slug'] !== $slug
+            ) {
+                throw new InvalidArgumentException(
+                    'System permission slugs cannot be changed.'
+                );
+            }
         }
 
         return $permission->update($data);
@@ -121,6 +151,20 @@ final class PermissionService
         );
     }
 
+    // Assign a permission to a role through an authorized actor.
+    public function assignToRoleByActor(
+        int|string $roleId,
+        int|string $permissionId,
+        User $actor
+    ): bool {
+        $this->ensureRolePermissionManagementAllowed(
+            $roleId,
+            $actor
+        );
+
+        return $this->assignToRole($roleId, $permissionId);
+    }
+
     // Remove a permission from a role.
     public function removeFromRole(
         int|string $roleId,
@@ -130,6 +174,20 @@ final class PermissionService
             $roleId,
             $permissionId
         );
+    }
+
+    // Remove a permission from a role through an authorized actor.
+    public function removeFromRoleByActor(
+        int|string $roleId,
+        int|string $permissionId,
+        User $actor
+    ): bool {
+        $this->ensureRolePermissionManagementAllowed(
+            $roleId,
+            $actor
+        );
+
+        return $this->removeFromRole($roleId, $permissionId);
     }
 
     // Replace all permissions assigned to a role.
@@ -151,6 +209,20 @@ final class PermissionService
         );
     }
 
+    // Replace role permissions through an authorized actor.
+    public function syncRolePermissionsByActor(
+        int|string $roleId,
+        array $permissionIds,
+        User $actor
+    ): void {
+        $this->ensureRolePermissionManagementAllowed(
+            $roleId,
+            $actor
+        );
+
+        $this->syncRolePermissions($roleId, $permissionIds);
+    }
+
     // Get all permissions assigned to a role.
     public function getRolePermissions(int|string $roleId): array
     {
@@ -169,5 +241,40 @@ final class PermissionService
             $permissionId
         );
     }
+
+    // Protect system role permission assignments.
+    private function ensureRolePermissionManagementAllowed(
+        int|string $roleId,
+        User $actor
+    ): void {
+        $role = $this->roleModel->find($roleId);
+
+        if ($role === null) {
+            throw new InvalidArgumentException('Role not found.');
+        }
+
+        $slug = $role->getAttribute('slug');
+
+        if ($slug === 'super_admin') {
+            throw new InvalidArgumentException(
+                'Super administrator permissions cannot be modified.'
+            );
+        }
+
+        if (in_array($slug, self::SYSTEM_ROLES, true)) {
+            $this->ensureSuperAdminActor($actor);
+        }
+    }
+
+    // Ensure the actor is a super administrator.
+    private function ensureSuperAdminActor(User $actor): void
+    {
+        if (!$this->userAccessService->hasRole($actor, 'super_admin')) {
+            throw new InvalidArgumentException(
+                'Only a super administrator can modify system permissions.'
+            );
+        }
+    }
 }
+
 

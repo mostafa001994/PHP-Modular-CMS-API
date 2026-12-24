@@ -7,6 +7,7 @@ namespace App\Modules\Access\Services;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Repositories\RolePermissionRepository;
 use App\Modules\Access\Repositories\UserRoleRepository;
+use App\Modules\User\Models\User;
 use InvalidArgumentException;
 
 final class RoleService
@@ -22,7 +23,8 @@ final class RoleService
     public function __construct(
         private readonly Role $roleModel,
         private readonly UserRoleRepository $userRoleRepository,
-        private readonly RolePermissionRepository $rolePermissionRepository
+        private readonly RolePermissionRepository $rolePermissionRepository,
+        private readonly UserAccessService $userAccessService
     ) {
     }
 
@@ -51,12 +53,30 @@ final class RoleService
     }
 
     // Update a role.
-    public function update(int|string $id, array $data): bool
-    {
+    public function update(
+        int|string $id,
+        array $data,
+        User $actor
+    ): bool {
         $role = $this->findById($id);
 
         if ($role === null) {
             throw new InvalidArgumentException('Role not found.');
+        }
+
+        $slug = $role->getAttribute('slug');
+
+        if (in_array($slug, self::SYSTEM_ROLES, true)) {
+            $this->ensureSuperAdminActor($actor);
+
+            if (
+                array_key_exists('slug', $data)
+                && $data['slug'] !== $slug
+            ) {
+                throw new InvalidArgumentException(
+                    'System role slugs cannot be changed.'
+                );
+            }
         }
 
         return $role->update($data);
@@ -143,4 +163,15 @@ final class RoleService
     ): bool {
         return $this->userRoleRepository->exists($userId, $roleId);
     }
+
+    // Ensure the actor is a super administrator.
+    private function ensureSuperAdminActor(User $actor): void
+    {
+        if (!$this->userAccessService->hasRole($actor, 'super_admin')) {
+            throw new InvalidArgumentException(
+                'Only a super administrator can modify system roles.'
+            );
+        }
+    }
 }
+
