@@ -49,6 +49,34 @@ final class RoleService
     // Create a role.
     public function create(array $data): Role
     {
+        $slug = $data['slug'] ?? null;
+
+        if (
+            is_string($slug)
+            && in_array($slug, self::SYSTEM_ROLES, true)
+        ) {
+            throw new InvalidArgumentException(
+                'Reserved role slugs cannot be assigned.'
+            );
+        }
+
+        return $this->roleModel->create($data);
+    }
+
+    // Create a system role through trusted application code.
+    public function createSystemRole(array $data): Role
+    {
+        $slug = $data['slug'] ?? null;
+
+        if (
+            !is_string($slug)
+            || !in_array($slug, self::SYSTEM_ROLES, true)
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid system role slug.'
+            );
+        }
+
         return $this->roleModel->create($data);
     }
 
@@ -64,14 +92,25 @@ final class RoleService
             throw new InvalidArgumentException('Role not found.');
         }
 
-        $slug = $role->getAttribute('slug');
+        $currentSlug = $role->getAttribute('slug');
+        $newSlug = $data['slug'] ?? null;
 
-        if (in_array($slug, self::SYSTEM_ROLES, true)) {
+        if (
+            array_key_exists('slug', $data)
+            && in_array($newSlug, self::SYSTEM_ROLES, true)
+            && $newSlug !== $currentSlug
+        ) {
+            throw new InvalidArgumentException(
+                'Reserved role slugs cannot be assigned.'
+            );
+        }
+
+        if (in_array($currentSlug, self::SYSTEM_ROLES, true)) {
             $this->ensureSuperAdminActor($actor);
 
             if (
                 array_key_exists('slug', $data)
-                && $data['slug'] !== $slug
+                && $newSlug !== $currentSlug
             ) {
                 throw new InvalidArgumentException(
                     'System role slugs cannot be changed.'
@@ -174,4 +213,3 @@ final class RoleService
         }
     }
 }
-

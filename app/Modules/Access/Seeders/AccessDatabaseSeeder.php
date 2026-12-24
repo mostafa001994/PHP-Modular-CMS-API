@@ -129,7 +129,7 @@ return new class implements SeederInterface {
             $role = $roleService->findBySlug($slug);
 
             if ($role === null) {
-                $role = $roleService->create([
+                $role = $roleService->createSystemRole([
                     'name' => $data['name'],
                     'slug' => $slug,
                     'description' => $data['description'],
@@ -145,7 +145,7 @@ return new class implements SeederInterface {
             $permission = $permissionService->findBySlug($slug);
 
             if ($permission === null) {
-                $permission = $permissionService->create([
+                $permission = $permissionService->createSystemPermission([
                     'name' => $data['name'],
                     'slug' => $slug,
                     'description' => $data['description'],

@@ -73,6 +73,34 @@ final class PermissionService
     // Create a permission.
     public function create(array $data): Permission
     {
+        $slug = $data['slug'] ?? null;
+
+        if (
+            is_string($slug)
+            && in_array($slug, self::SYSTEM_PERMISSIONS, true)
+        ) {
+            throw new InvalidArgumentException(
+                'Reserved permission slugs cannot be assigned.'
+            );
+        }
+
+        return $this->permissionModel->create($data);
+    }
+
+    // Create a system permission through trusted application code.
+    public function createSystemPermission(array $data): Permission
+    {
+        $slug = $data['slug'] ?? null;
+
+        if (
+            !is_string($slug)
+            || !in_array($slug, self::SYSTEM_PERMISSIONS, true)
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid system permission slug.'
+            );
+        }
+
         return $this->permissionModel->create($data);
     }
 
@@ -90,14 +118,25 @@ final class PermissionService
             );
         }
 
-        $slug = $permission->getAttribute('slug');
+        $currentSlug = $permission->getAttribute('slug');
+        $newSlug = $data['slug'] ?? null;
 
-        if (in_array($slug, self::SYSTEM_PERMISSIONS, true)) {
+        if (
+            array_key_exists('slug', $data)
+            && in_array($newSlug, self::SYSTEM_PERMISSIONS, true)
+            && $newSlug !== $currentSlug
+        ) {
+            throw new InvalidArgumentException(
+                'Reserved permission slugs cannot be assigned.'
+            );
+        }
+
+        if (in_array($currentSlug, self::SYSTEM_PERMISSIONS, true)) {
             $this->ensureSuperAdminActor($actor);
 
             if (
                 array_key_exists('slug', $data)
-                && $data['slug'] !== $slug
+                && $newSlug !== $currentSlug
             ) {
                 throw new InvalidArgumentException(
                     'System permission slugs cannot be changed.'
@@ -276,5 +315,3 @@ final class PermissionService
         }
     }
 }
-
-
