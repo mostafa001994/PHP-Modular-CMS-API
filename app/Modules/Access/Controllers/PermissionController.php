@@ -149,7 +149,14 @@ final class PermissionController extends BaseController
             );
         }
 
-        $deleted = $this->permissionService->delete($id);
+        try {
+            $deleted = $this->permissionService->delete($id);
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 409
+            );
+        }
 
         if (!$deleted) {
             JsonResponse::error(
@@ -163,3 +170,4 @@ final class PermissionController extends BaseController
         );
     }
 }
+

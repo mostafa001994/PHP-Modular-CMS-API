@@ -5,14 +5,24 @@ declare(strict_types=1);
 namespace App\Modules\Access\Services;
 
 use App\Modules\Access\Models\Role;
+use App\Modules\Access\Repositories\RolePermissionRepository;
 use App\Modules\Access\Repositories\UserRoleRepository;
 use InvalidArgumentException;
 
 final class RoleService
 {
+    private const SYSTEM_ROLES = [
+        'super_admin',
+        'admin',
+        'editor',
+        'author',
+        'customer',
+    ];
+
     public function __construct(
         private readonly Role $roleModel,
-        private readonly UserRoleRepository $userRoleRepository
+        private readonly UserRoleRepository $userRoleRepository,
+        private readonly RolePermissionRepository $rolePermissionRepository
     ) {
     }
 
@@ -52,13 +62,33 @@ final class RoleService
         return $role->update($data);
     }
 
-    // Delete a role.
+    // Delete a role when it has no relations.
     public function delete(int|string $id): bool
     {
         $role = $this->findById($id);
 
         if ($role === null) {
             return false;
+        }
+
+        $slug = $role->getAttribute('slug');
+
+        if (in_array($slug, self::SYSTEM_ROLES, true)) {
+            throw new InvalidArgumentException(
+                'System roles cannot be deleted.'
+            );
+        }
+
+        if ($this->userRoleRepository->getUsers($id) !== []) {
+            throw new InvalidArgumentException(
+                'Role cannot be deleted while it is assigned to users.'
+            );
+        }
+
+        if ($this->rolePermissionRepository->getPermissions($id) !== []) {
+            throw new InvalidArgumentException(
+                'Role cannot be deleted while it has assigned permissions.'
+            );
         }
 
         return $role->delete();

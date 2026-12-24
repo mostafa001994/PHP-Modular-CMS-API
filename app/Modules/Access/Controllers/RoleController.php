@@ -97,16 +97,13 @@ final class RoleController extends BaseController
                 $data
             );
         } catch (InvalidArgumentException $exception) {
-            if ($exception->getMessage() === 'Role not found.') {
-                JsonResponse::error(
-                    message: 'Role not found.',
-                    statusCode: 404
-                );
-            }
+            $statusCode = $exception->getMessage() === 'Role not found.'
+                ? 404
+                : 422;
 
             JsonResponse::error(
                 message: $exception->getMessage(),
-                statusCode: 422
+                statusCode: $statusCode
             );
         }
 
@@ -132,9 +129,16 @@ final class RoleController extends BaseController
         Request $request,
         array $parameters
     ): never {
-        $deleted = $this->roleService->delete(
-            $parameters['id']
-        );
+        try {
+            $deleted = $this->roleService->delete(
+                $parameters['id']
+            );
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 409
+            );
+        }
 
         if (!$deleted) {
             JsonResponse::error(
