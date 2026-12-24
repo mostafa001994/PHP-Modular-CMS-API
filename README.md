@@ -1,13 +1,16 @@
 # PHP Modular CMS API
 
-A modular CMS and RESTful API built with PHP.
+A modular CMS and RESTful API built with PHP, featuring a custom Laravel-inspired architecture.
 
 ## Overview
 
-PHP Modular CMS API is a backend project built with a custom modular architecture and a RESTful API approach.
+PHP Modular CMS API is a backend project built using a custom modular architecture and RESTful API principles.
 
-The project follows a lightweight PHP framework architecture inspired by Laravel concepts, including:
+The project follows a lightweight PHP framework architecture inspired by Laravel concepts, without depending on Laravel itself.
 
+The architecture focuses on:
+
+- Modular and maintainable code organization
 - Dependency Injection Container
 - Application Lifecycle and Bootstrap
 - Service Providers
@@ -16,12 +19,11 @@ The project follows a lightweight PHP framework architecture inspired by Laravel
 - Request Validation and DTOs
 - Database Management and Query Builder
 - Modular Database Migrations and Seeders
-- Authentication and Authorization
+- OTP-based Authentication
 - Role-Based Access Control (RBAC)
+- Separation of Controllers, Services, Repositories, and Models
 
-The architecture is designed to be extensible, maintainable, and suitable for building modular backend applications.
-
-Each module can contain its own controllers, models, services, repositories, requests, DTOs, providers, routes, migrations, and seeders.
+Each module can contain its own controllers, models, services, repositories, requests, DTOs, resources, providers, routes, migrations, and seeders.
 
 ## Requirements
 
@@ -31,7 +33,7 @@ Each module can contain its own controllers, models, services, repositories, req
 - Composer 2.x
 - PDO PHP extension
 - PDO MySQL extension
-- PDO SQLite extension (for database tests)
+- PDO SQLite extension (for SQLite-based database tests)
 
 ## Installation
 
@@ -103,7 +105,7 @@ Rolls back the latest migration batch.
 php console db:seed
 ```
 
-Executes seeders from all enabled modules.
+Executes seeders from enabled modules.
 
 Run seeders for a specific module:
 
@@ -111,15 +113,15 @@ Run seeders for a specific module:
 php console db:seed Access
 ```
 
-Seeders are designed to be reusable and safe to execute repeatedly when their implementations support idempotent operations.
+Seeders are designed to support repeatable execution when their implementations use idempotent operations.
 
-
-
-### Super admin assignment command
+### Assign Super Administrator
 
 ```bash
 php console access:assign-super-admin 09388683852
 ```
+
+Assigns the `super_admin` role to the specified user.
 
 ## Project Structure
 
@@ -131,13 +133,6 @@ PHP-Modular-CMS-API/
 │   │   ├── Application.php
 │   │   ├── Container/
 │   │   ├── Database/
-│   │   │   ├── DatabaseManager.php
-│   │   │   ├── QueryBuilder.php
-│   │   │   ├── Migration.php
-│   │   │   ├── MigrationManager.php
-│   │   │   ├── MigrationCreator.php
-│   │   │   ├── SeederInterface.php
-│   │   │   └── SeederManager.php
 │   │   ├── DTO/
 │   │   ├── Exceptions/
 │   │   ├── Http/
@@ -207,7 +202,6 @@ PHP-Modular-CMS-API/
 ├── tests/
 │
 ├── console
-├── vendor/
 ├── composer.json
 ├── composer.lock
 ├── .gitignore
@@ -216,7 +210,7 @@ PHP-Modular-CMS-API/
 
 ## Architecture
 
-The project follows a modular architecture with a custom application core.
+The project follows a modular architecture built around a custom application core.
 
 ### Core Components
 
@@ -245,7 +239,7 @@ Features include:
 - User model and service
 - User CRUD operations
 - User profile management
-- User repositories and data access
+- Repository-based data access
 - DTO-based data transfer
 - Request validation
 - User resources
@@ -283,10 +277,17 @@ Features include:
 - User access service
 - Role middleware
 - Permission middleware
+- Admin role management APIs
+- Admin permission management APIs
+- User role assignment and synchronization
+- Role permission assignment and synchronization
 - Authenticated user access information
 - Initial roles and permissions seeding
+- Protection of system roles and permissions
+- Protection against unauthorized system role and permission modifications
+- Prevention of reserved role and permission slug creation or reassignment
 
-The project uses Role-Based Access Control (RBAC) to manage user permissions.
+The project uses Role-Based Access Control (RBAC).
 
 Initial roles include:
 
@@ -302,11 +303,21 @@ Example permission identifiers:
 - `users.create`
 - `users.update`
 - `users.delete`
+- `roles.view`
+- `roles.create`
+- `roles.update`
+- `roles.delete`
+- `permissions.view`
+- `permissions.create`
+- `permissions.update`
+- `permissions.delete`
 - `posts.view`
 - `posts.create`
 - `posts.publish`
 - `media.view`
 - `media.upload`
+
+System roles and permissions are protected from unauthorized deletion, modification, and reassignment.
 
 ## Authentication
 
@@ -332,7 +343,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 
 The Access module provides role and permission checks through middleware.
 
-Examples of permission identifiers:
+Example permission identifiers:
 
 ```text
 users.view
@@ -372,19 +383,40 @@ php tests/query-builder-test.php
 php tests/migration-test.php
 php tests/migration-creator-test.php
 php tests/user-model-test.php
+.
+.
+.
+
 ```
 
 Additional tests can be added as new modules and features are implemented.
 
 ## Development Status
 
-This project is actively under development.
+The project is actively under development.
 
-Planned modules and improvements include:
+### Implemented
 
-- Blog and content management
-- Media management
-- Additional authorization features
+- Custom application core
+- Dependency injection and service providers
+- Modular architecture and routing
+- HTTP request and response handling
+- Middleware pipeline
+- Validation and DTO system
+- Database management and query builder
+- Modular migrations and seeders
+- User management
+- OTP-based authentication
+- Token-based authentication
+- Role and permission management
+- Admin APIs for access management
+- RBAC security hardening
+
+### Planned
+
+- Media management module
+- Blog and content management module
+- Media integration with Blog
 - Expanded API resources and documentation
 - Additional automated tests
 
