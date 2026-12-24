@@ -9,6 +9,7 @@ use App\Core\Http\JsonResponse;
 use App\Core\Http\Request;
 use App\Modules\Access\Services\RoleService;
 use App\Modules\Access\Services\UserAccessService;
+use App\Modules\User\Models\User;
 use App\Modules\User\Services\UserService;
 use InvalidArgumentException;
 
@@ -22,10 +23,8 @@ final class UserRoleController extends BaseController
     }
 
     // Get all roles assigned to a user.
-    public function index(
-        Request $request,
-        array $params
-    ): never {
+    public function index(Request $request, array $params): never
+    {
         $userId = $params['id'] ?? null;
 
         if ($userId === null) {
@@ -58,12 +57,11 @@ final class UserRoleController extends BaseController
     }
 
     // Assign a role to a user.
-    public function assign(
-        Request $request,
-        array $params
-    ): never {
+    public function assign(Request $request, array $params): never
+    {
         $userId = $params['id'] ?? null;
         $roleId = $params['roleId'] ?? null;
+        $actor = $this->getActor($request);
 
         if ($userId === null || $roleId === null) {
             JsonResponse::error(
@@ -87,27 +85,32 @@ final class UserRoleController extends BaseController
         }
 
         try {
-            $this->accessService->assignRole($userId, $roleId);
+            $assigned = $this->accessService->assignRole(
+                $userId,
+                $roleId,
+                $actor
+            );
         } catch (InvalidArgumentException $exception) {
             JsonResponse::error(
                 message: $exception->getMessage(),
-                statusCode: 422
+                statusCode: 403
             );
         }
 
         JsonResponse::success(
-            message: 'Role assigned to user successfully.',
-            statusCode: 201
+            message: $assigned
+                ? 'Role assigned to user successfully.'
+                : 'Role is already assigned to this user.',
+            statusCode: $assigned ? 201 : 200
         );
     }
 
     // Remove a role from a user.
-    public function remove(
-        Request $request,
-        array $params
-    ): never {
+    public function remove(Request $request, array $params): never
+    {
         $userId = $params['id'] ?? null;
         $roleId = $params['roleId'] ?? null;
+        $actor = $this->getActor($request);
 
         if ($userId === null || $roleId === null) {
             JsonResponse::error(
@@ -130,10 +133,18 @@ final class UserRoleController extends BaseController
             );
         }
 
-        $removed = $this->accessService->removeRole(
-            $userId,
-            $roleId
-        );
+        try {
+            $removed = $this->accessService->removeRole(
+                $userId,
+                $roleId,
+                $actor
+            );
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 403
+            );
+        }
 
         if (!$removed) {
             JsonResponse::error(
@@ -148,11 +159,10 @@ final class UserRoleController extends BaseController
     }
 
     // Replace all roles assigned to a user.
-    public function sync(
-        Request $request,
-        array $params
-    ): never {
+    public function sync(Request $request, array $params): never
+    {
         $userId = $params['id'] ?? null;
+        $actor = $this->getActor($request);
 
         if ($userId === null) {
             JsonResponse::error(
@@ -207,11 +217,15 @@ final class UserRoleController extends BaseController
         }
 
         try {
-            $this->accessService->syncRoles($userId, $roleIds);
+            $this->accessService->syncRoles(
+                $userId,
+                $roleIds,
+                $actor
+            );
         } catch (InvalidArgumentException $exception) {
             JsonResponse::error(
                 message: $exception->getMessage(),
-                statusCode: 422
+                statusCode: 403
             );
         }
 
@@ -221,5 +235,20 @@ final class UserRoleController extends BaseController
             ],
             message: 'User roles synchronized successfully.'
         );
+    }
+
+    // Get the authenticated user.
+    private function getActor(Request $request): User
+    {
+        $actor = $request->user();
+
+        if ($actor === null) {
+            JsonResponse::error(
+                message: 'Unauthenticated.',
+                statusCode: 401
+            );
+        }
+
+        return $actor;
     }
 }

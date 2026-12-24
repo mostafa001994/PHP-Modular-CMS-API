@@ -72,7 +72,7 @@ final class UserRoleRepository
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Get all user IDs assigned to a role.
+    // Get all users assigned to a role.
     public function getUsers(int|string $roleId): array
     {
         $statement = $this->database->connection()->prepare("
@@ -89,6 +89,25 @@ final class UserRoleRepository
         ]);
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Count active users assigned to a role.
+    public function countActiveUsersByRole(int|string $roleId): int
+    {
+        $statement = $this->database->connection()->prepare("
+            SELECT COUNT(*)
+            FROM role_user
+            INNER JOIN users
+                ON users.id = role_user.user_id
+            WHERE role_user.role_id = :role_id
+            AND users.status = 'active'
+        ");
+
+        $statement->execute([
+            'role_id' => $this->validateId($roleId, 'Role ID'),
+        ]);
+
+        return (int) $statement->fetchColumn();
     }
 
     // Replace all roles assigned to a user.
