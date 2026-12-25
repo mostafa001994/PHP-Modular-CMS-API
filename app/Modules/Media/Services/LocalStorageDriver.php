@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Media\Services;
 
 use App\Modules\Media\Contracts\StorageDriver;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
+use FilesystemIterator;
 
 final class LocalStorageDriver implements StorageDriver
 {
@@ -76,6 +79,12 @@ final class LocalStorageDriver implements StorageDriver
             return false;
         }
 
+        if (is_link($absolutePath)) {
+            throw new RuntimeException(
+                'Symbolic links cannot be deleted through media storage.'
+            );
+        }
+
         if (!unlink($absolutePath)) {
             throw new RuntimeException(
                 'Unable to delete the stored file.'
@@ -88,7 +97,75 @@ final class LocalStorageDriver implements StorageDriver
     // Check whether a stored file exists.
     public function exists(string $path): bool
     {
-        return is_file($this->absolutePath($path));
+        $absolutePath = $this->absolutePath($path);
+
+        return is_file($absolutePath) && !is_link($absolutePath);
+    }
+
+    // Open a stored file for reading.
+    public function openStream(string $path): mixed
+    {
+        $absolutePath = $this->absolutePath($path);
+
+        if (!is_file($absolutePath) || is_link($absolutePath)) {
+            throw new RuntimeException(
+                'The stored file does not exist or is not accessible.'
+            );
+        }
+
+        $stream = fopen($absolutePath, 'rb');
+
+        if ($stream === false) {
+            throw new RuntimeException(
+                'Unable to open the stored file.'
+            );
+        }
+
+        return $stream;
+    }
+
+    // List stored files and their metadata.
+    public function listFiles(): array
+    {
+        if (!is_dir($this->rootPath)) {
+            return [];
+        }
+
+        $files = [];
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator(
+                $this->rootPath,
+                FilesystemIterator::SKIP_DOTS
+            )
+        );
+
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || $file->isLink()) {
+                continue;
+            }
+
+            $absolutePath = $file->getPathname();
+
+            $relativePath = substr(
+                $absolutePath,
+                strlen($this->rootPath) + 1
+            );
+
+            $relativePath = str_replace(
+                DIRECTORY_SEPARATOR,
+                '/',
+                $relativePath
+            );
+
+            $files[] = [
+                'path' => $relativePath,
+                'size' => $file->getSize(),
+                'modified_at' => $file->getMTime(),
+            ];
+        }
+
+        return $files;
     }
 
     // Resolve a relative path inside the storage directory.
@@ -97,7 +174,9 @@ final class LocalStorageDriver implements StorageDriver
         $path = $this->normalizePath($path);
 
         if ($path === '') {
-            throw new RuntimeException('Storage path cannot be empty.');
+            throw new RuntimeException(
+                'Storage path cannot be empty.'
+            );
         }
 
         return $this->rootPath

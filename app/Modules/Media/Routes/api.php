@@ -28,9 +28,31 @@ return static function (
         $mediaController,
         $accessService
     ): void {
+        $viewPermission = new PermissionMiddleware(
+            $accessService,
+            'media.view'
+        );
+
         $router->get(
             '/media',
             [$mediaController, 'index'],
+            [$viewPermission]
+        );
+
+        $router->get(
+            '/media/{id}/file',
+            [$mediaController, 'file'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'media.view'
+                ),
+            ]
+        );
+
+        $router->get(
+            '/media/{id}/download',
+            [$mediaController, 'download'],
             [
                 new PermissionMiddleware(
                     $accessService,

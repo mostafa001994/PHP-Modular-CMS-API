@@ -24,14 +24,14 @@ final class MediaController extends BaseController
     ) {
     }
 
-    // Get paginated media records.
+    // Get filtered and paginated media records.
     public function index(Request $request): never
     {
-        $filterDTO = MediaFilterDTO::fromQuery(
-            $request->query()
-        );
-
         try {
+            $filterDTO = MediaFilterDTO::fromQuery(
+                $request->query()
+            );
+
             $result = $this->mediaService->paginate($filterDTO);
 
             $media = new ResourceCollection(
@@ -39,6 +39,11 @@ final class MediaController extends BaseController
                     fn(Media $item): MediaResource => new MediaResource($item),
                     $result['data']
                 )
+            );
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 422
             );
         } catch (Throwable $exception) {
             JsonResponse::error(
@@ -122,6 +127,10 @@ final class MediaController extends BaseController
                 statusCode: 422
             );
         } catch (Throwable $exception) {
+            error_log(
+                'Media upload failed: ' . $exception->getMessage()
+            );
+
             JsonResponse::error(
                 message: 'Unable to upload the media file.',
                 statusCode: 500
@@ -187,8 +196,12 @@ final class MediaController extends BaseController
                 statusCode: 422
             );
         } catch (Throwable $exception) {
+            error_log(
+                'Media deletion failed: ' . $exception->getMessage()
+            );
+
             JsonResponse::error(
-                message: 'Unable to delete the media file.',
+                message: 'Unable to delete the media record.',
                 statusCode: 500
             );
         }
@@ -206,5 +219,113 @@ final class MediaController extends BaseController
             ],
             message: 'Media deleted successfully.'
         );
+    }
+
+    // Display a media file or force its download when required.
+    public function file(
+        Request $request,
+        array $parameters
+    ): never {
+        $this->sendFile(
+            $parameters['id'],
+            false
+        );
+    }
+
+    // Download a media file as an attachment.
+    public function download(
+        Request $request,
+        array $parameters
+    ): never {
+        $this->sendFile(
+            $parameters['id'],
+            true
+        );
+    }
+
+    // Stream a stored file to the client.
+    private function sendFile(
+        int|string $id,
+        bool $forceDownload
+    ): never {
+        try {
+            $result = $this->mediaService->openFile($id);
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 422
+            );
+        } catch (Throwable $exception) {
+            error_log(
+                'Media file access failed: ' . $exception->getMessage()
+            );
+
+            JsonResponse::error(
+                message: 'Unable to access the media file.',
+                statusCode: 404
+            );
+        }
+
+        if ($result === null) {
+            JsonResponse::error(
+                message: 'Media not found.',
+                statusCode: 404
+            );
+        }
+
+        $media = $result['media'];
+        $stream = $result['stream'];
+
+        $mimeType = $media->getAttribute('mime_type');
+        $originalName = $media->getAttribute('original_name');
+        $size = (int) $media->getAttribute('size');
+
+        $inlineMimeTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+            'video/mp4',
+            'video/webm',
+        ];
+
+        $canDisplayInline = in_array(
+            $mimeType,
+            $inlineMimeTypes,
+            true
+        );
+
+        $disposition = !$forceDownload && $canDisplayInline
+            ? 'inline'
+            : 'attachment';
+
+        $safeName = is_string($originalName)
+            ? basename(str_replace('\\', '/', $originalName))
+            : 'media';
+
+        if ($safeName === '') {
+            $safeName = 'media';
+        }
+
+        header('Content-Type: ' . $mimeType);
+        header(
+            'Content-Disposition: '
+            . $disposition
+            . '; filename="media"; filename*=UTF-8\'\''
+            . rawurlencode($safeName)
+        );
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('Pragma: no-cache');
+
+        if ($size > 0) {
+            header('Content-Length: ' . $size);
+        }
+
+        fpassthru($stream);
+
+        fclose($stream);
+
+        exit;
     }
 }

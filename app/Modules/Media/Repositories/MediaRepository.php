@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Media\Repositories;
 
 use App\Core\Database\DatabaseManager;
+use App\Modules\Media\DTOs\MediaFilterDTO;
 use App\Modules\Media\Models\Media;
 use InvalidArgumentException;
 use PDO;
@@ -146,48 +147,54 @@ final class MediaRepository
             : new Media($media);
     }
 
-    // Get paginated media records.
-    public function paginate(
-        int $perPage = 15,
-        int $page = 1
-    ): array {
-        if ($perPage < 1) {
-            throw new InvalidArgumentException(
-                'Per page must be greater than zero.'
-            );
-        }
-
-        if ($page < 1) {
-            throw new InvalidArgumentException(
-                'Page must be greater than zero.'
-            );
-        }
-
+    // Get filtered and paginated media records.
+    public function paginate(MediaFilterDTO $dto): array
+    {
         $connection = $this->database->connection();
 
-        $total = (int) $connection
-            ->query("SELECT COUNT(*) FROM " . self::TABLE)
-            ->fetchColumn();
+        [$where, $parameters] = $this->buildFilters($dto);
+
+        $countStatement = $connection->prepare("
+            SELECT COUNT(*)
+            FROM " . self::TABLE . "
+            {$where}
+        ");
+
+        $countStatement->execute($parameters);
+
+        $total = (int) $countStatement->fetchColumn();
 
         $lastPage = max(
             1,
-            (int) ceil($total / $perPage)
+            (int) ceil($total / $dto->per_page)
         );
 
-        $currentPage = min($page, $lastPage);
+        $currentPage = min(
+            $dto->page,
+            $lastPage
+        );
 
-        $offset = ($currentPage - 1) * $perPage;
+        $offset = ($currentPage - 1) * $dto->per_page;
 
         $statement = $connection->prepare("
             SELECT *
             FROM " . self::TABLE . "
+            {$where}
             ORDER BY id DESC
             LIMIT :limit OFFSET :offset
         ");
 
+        foreach ($parameters as $key => $value) {
+            $statement->bindValue(
+                $key,
+                $value,
+                PDO::PARAM_STR
+            );
+        }
+
         $statement->bindValue(
             ':limit',
-            $perPage,
+            $dto->per_page,
             PDO::PARAM_INT
         );
 
@@ -207,7 +214,7 @@ final class MediaRepository
                 $records
             ),
             'current_page' => $currentPage,
-            'per_page' => $perPage,
+            'per_page' => $dto->per_page,
             'total' => $total,
             'last_page' => $lastPage,
         ];
@@ -273,6 +280,78 @@ final class MediaRepository
         ]);
 
         return $statement->rowCount() > 0;
+    }
+
+    // Get all paths referenced by local media records.
+    public function getStoredPaths(): array
+    {
+        $statement = $this->database
+            ->connection()
+            ->query("
+                SELECT path
+                FROM " . self::TABLE . "
+                WHERE disk = 'local'
+            ");
+
+        $paths = $statement->fetchAll(PDO::FETCH_COLUMN);
+
+        return array_values(
+            array_filter(
+                $paths,
+                fn(mixed $path): bool => is_string($path)
+                    && $path !== ''
+            )
+        );
+    }
+
+    // Build SQL filters and their bound parameters.
+    private function buildFilters(MediaFilterDTO $dto): array
+    {
+        $conditions = [];
+        $parameters = [];
+
+        if ($dto->type === 'image') {
+            $conditions[] = "mime_type LIKE :type_mime";
+            $parameters[':type_mime'] = 'image/%';
+        }
+
+        if ($dto->type === 'video') {
+            $conditions[] = "mime_type LIKE :type_mime";
+            $parameters[':type_mime'] = 'video/%';
+        }
+
+        if ($dto->type === 'document') {
+            $conditions[] = "mime_type NOT LIKE :image_mime";
+            $conditions[] = "mime_type NOT LIKE :video_mime";
+
+            $parameters[':image_mime'] = 'image/%';
+            $parameters[':video_mime'] = 'video/%';
+        }
+
+        if ($dto->mime_type !== null) {
+            $conditions[] = "mime_type = :mime_type";
+            $parameters[':mime_type'] = $dto->mime_type;
+        }
+
+        if ($dto->search !== null) {
+            $conditions[] = "(
+                original_name LIKE :search_name
+                OR title LIKE :search_title
+                OR description LIKE :search_description
+            )";
+
+            $search = '%' . $dto->search . '%';
+
+            $parameters[':search_name'] = $search;
+            $parameters[':search_title'] = $search;
+            $parameters[':search_description'] = $search;
+        }
+
+        $where = $conditions === []
+            ? ''
+            : 'WHERE ' . implode(' AND ', $conditions);
+
+        return [$where, $parameters];
     }
 
     // Prepare and validate media data.

@@ -18,4 +18,10 @@ interface StorageDriver
 
     // Check whether a stored file exists.
     public function exists(string $path): bool;
+
+    // Open a stored file for reading.
+    public function openStream(string $path): mixed;
+
+    // List stored files and their metadata.
+    public function listFiles(): array;
 }

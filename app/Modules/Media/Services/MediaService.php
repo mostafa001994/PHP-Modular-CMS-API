@@ -60,8 +60,11 @@ final class MediaService
         } catch (Throwable $exception) {
             try {
                 $this->storage->delete($path);
-            } catch (Throwable) {
-                // Preserve the original repository exception.
+            } catch (Throwable $cleanupException) {
+                error_log(
+                    'Media upload cleanup failed: '
+                    . $cleanupException->getMessage()
+                );
             }
 
             throw $exception;
@@ -71,16 +74,48 @@ final class MediaService
     // Get paginated media records.
     public function paginate(MediaFilterDTO $dto): array
     {
-        return $this->repository->paginate(
-            $dto->per_page,
-            $dto->page
-        );
+        return $this->repository->paginate($dto);
     }
 
     // Find media by ID.
     public function findById(int|string $id): ?Media
     {
         return $this->repository->findById($id);
+    }
+
+    // Open a media file for streaming.
+    public function openFile(int|string $id): ?array
+    {
+        $media = $this->repository->findById($id);
+
+        if ($media === null) {
+            return null;
+        }
+
+        if ($media->getAttribute('disk') !== 'local') {
+            throw new RuntimeException(
+                'The requested storage disk is not supported.'
+            );
+        }
+
+        $path = $media->getAttribute('path');
+
+        if (!is_string($path) || $path === '') {
+            throw new RuntimeException(
+                'The media storage path is invalid.'
+            );
+        }
+
+        if (!$this->storage->exists($path)) {
+            throw new RuntimeException(
+                'The media file is missing from storage.'
+            );
+        }
+
+        return [
+            'media' => $media,
+            'stream' => $this->storage->openStream($path),
+        ];
     }
 
     // Update media metadata.
@@ -119,14 +154,89 @@ final class MediaService
 
         $path = $media->getAttribute('path');
 
-        if (
-            is_string($path)
-            && $path !== ''
-        ) {
-            $this->storage->delete($path);
+        if (is_string($path) && $path !== '') {
+            try {
+                $this->storage->delete($path);
+            } catch (Throwable $exception) {
+                error_log(
+                    'Media file deletion failed for ID '
+                    . $id
+                    . ': '
+                    . $exception->getMessage()
+                );
+            }
         }
 
         return true;
+    }
+
+    // Delete files that are not referenced by media records.
+    public function cleanupOrphanedFiles(
+        int $olderThanHours = 24
+    ): array {
+        if ($olderThanHours < 1 || $olderThanHours > 8760) {
+            throw new InvalidArgumentException(
+                'Cleanup age must be between 1 and 8760 hours.'
+            );
+        }
+
+        $storedPaths = $this->repository->getStoredPaths();
+
+        $referencedPaths = array_fill_keys(
+            $storedPaths,
+            true
+        );
+
+        $cutoff = time() - ($olderThanHours * 3600);
+
+        $deleted = [];
+        $failed = [];
+
+        foreach ($this->storage->listFiles() as $file) {
+            $path = $file['path'] ?? null;
+            $modifiedAt = $file['modified_at'] ?? null;
+
+            if (
+                !is_string($path)
+                || $path === ''
+                || !is_int($modifiedAt)
+            ) {
+                continue;
+            }
+
+            if (isset($referencedPaths[$path])) {
+                continue;
+            }
+
+            if ($modifiedAt > $cutoff) {
+                continue;
+            }
+
+            try {
+                if ($this->storage->delete($path)) {
+                    $deleted[] = $path;
+                }
+            } catch (Throwable $exception) {
+                $failed[] = [
+                    'path' => $path,
+                    'message' => $exception->getMessage(),
+                ];
+
+                error_log(
+                    'Orphan media cleanup failed for '
+                    . $path
+                    . ': '
+                    . $exception->getMessage()
+                );
+            }
+        }
+
+        return [
+            'deleted_count' => count($deleted),
+            'failed_count' => count($failed),
+            'deleted_files' => $deleted,
+            'failed_files' => $failed,
+        ];
     }
 
     // Validate optional media metadata.
