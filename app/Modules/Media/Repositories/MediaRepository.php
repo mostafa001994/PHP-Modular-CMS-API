@@ -28,6 +28,12 @@ final class MediaRepository
         'uploaded_by',
     ];
 
+    private const METADATA_FIELDS = [
+        'title',
+        'alt_text',
+        'description',
+    ];
+
     public function __construct(
         private readonly DatabaseManager $database
     ) {
@@ -205,6 +211,49 @@ final class MediaRepository
             'total' => $total,
             'last_page' => $lastPage,
         ];
+    }
+
+    // Update editable media metadata.
+    public function updateMetadata(
+        int|string $id,
+        array $data
+    ): ?Media {
+        $id = $this->validateId($id);
+
+        if ($data === []) {
+            throw new InvalidArgumentException(
+                'No metadata fields were provided.'
+            );
+        }
+
+        $updates = [];
+        $parameters = ['id' => $id];
+
+        foreach ($data as $field => $value) {
+            if (!in_array($field, self::METADATA_FIELDS, true)) {
+                throw new InvalidArgumentException(
+                    "Field cannot be updated: {$field}"
+                );
+            }
+
+            $updates[] = "{$field} = :{$field}";
+            $parameters[$field] = $value;
+        }
+
+        $sql = "
+            UPDATE " . self::TABLE . "
+            SET " . implode(', ', $updates) . ",
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = :id
+        ";
+
+        $statement = $this->database
+            ->connection()
+            ->prepare($sql);
+
+        $statement->execute($parameters);
+
+        return $this->findById($id);
     }
 
     // Delete a media record by ID.

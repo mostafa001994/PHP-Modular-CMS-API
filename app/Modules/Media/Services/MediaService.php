@@ -8,6 +8,8 @@ use App\Modules\Media\Contracts\StorageDriver;
 use App\Modules\Media\DTOs\MediaFilterDTO;
 use App\Modules\Media\Models\Media;
 use App\Modules\Media\Repositories\MediaRepository;
+use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 final class MediaService
@@ -81,6 +83,52 @@ final class MediaService
         return $this->repository->findById($id);
     }
 
+    // Update media metadata.
+    public function update(
+        int|string $id,
+        array $metadata
+    ): ?Media {
+        $this->validateMetadata($metadata);
+
+        $media = $this->repository->findById($id);
+
+        if ($media === null) {
+            return null;
+        }
+
+        return $this->repository->updateMetadata(
+            $id,
+            $metadata
+        );
+    }
+
+    // Delete media record and its stored file.
+    public function delete(int|string $id): bool
+    {
+        $media = $this->repository->findById($id);
+
+        if ($media === null) {
+            return false;
+        }
+
+        $deleted = $this->repository->delete($id);
+
+        if (!$deleted) {
+            return false;
+        }
+
+        $path = $media->getAttribute('path');
+
+        if (
+            is_string($path)
+            && $path !== ''
+        ) {
+            $this->storage->delete($path);
+        }
+
+        return true;
+    }
+
     // Validate optional media metadata.
     private function validateMetadata(array $metadata): void
     {
@@ -92,13 +140,13 @@ final class MediaService
 
         foreach ($metadata as $key => $value) {
             if (!in_array($key, $allowedFields, true)) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "Unsupported media metadata field: {$key}"
                 );
             }
 
             if ($value !== null && !is_string($value)) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "{$key} must be a string or null."
                 );
             }
@@ -114,7 +162,7 @@ final class MediaService
                 isset($metadata[$field])
                 && strlen($metadata[$field]) > $limit
             ) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "{$field} must not exceed {$limit} bytes."
                 );
             }

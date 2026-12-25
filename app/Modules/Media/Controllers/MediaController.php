@@ -10,6 +10,7 @@ use App\Core\Http\Request;
 use App\Core\Http\Resources\ResourceCollection;
 use App\Modules\Media\DTOs\MediaFilterDTO;
 use App\Modules\Media\Models\Media;
+use App\Modules\Media\Requests\UpdateMediaRequest;
 use App\Modules\Media\Requests\UploadMediaRequest;
 use App\Modules\Media\Resources\MediaResource;
 use App\Modules\Media\Services\MediaService;
@@ -131,6 +132,79 @@ final class MediaController extends BaseController
             data: new MediaResource($media),
             message: 'Media uploaded successfully.',
             statusCode: 201
+        );
+    }
+
+    // Update media metadata.
+    public function update(
+        Request $request,
+        array $parameters
+    ): never {
+        try {
+            $formRequest = new UpdateMediaRequest($request);
+
+            $media = $this->mediaService->update(
+                $parameters['id'],
+                $formRequest->validated()
+            );
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 422
+            );
+        } catch (Throwable $exception) {
+            JsonResponse::error(
+                message: 'Unable to update the media record.',
+                statusCode: 500
+            );
+        }
+
+        if ($media === null) {
+            JsonResponse::error(
+                message: 'Media not found.',
+                statusCode: 404
+            );
+        }
+
+        JsonResponse::success(
+            data: new MediaResource($media),
+            message: 'Media metadata updated successfully.'
+        );
+    }
+
+    // Delete a media record and its stored file.
+    public function destroy(
+        Request $request,
+        array $parameters
+    ): never {
+        try {
+            $deleted = $this->mediaService->delete(
+                $parameters['id']
+            );
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::error(
+                message: $exception->getMessage(),
+                statusCode: 422
+            );
+        } catch (Throwable $exception) {
+            JsonResponse::error(
+                message: 'Unable to delete the media file.',
+                statusCode: 500
+            );
+        }
+
+        if (!$deleted) {
+            JsonResponse::error(
+                message: 'Media not found.',
+                statusCode: 404
+            );
+        }
+
+        JsonResponse::success(
+            data: [
+                'id' => (int) $parameters['id'],
+            ],
+            message: 'Media deleted successfully.'
         );
     }
 }

@@ -60,5 +60,38 @@ return static function (
                 ),
             ]
         );
+
+        $router->put(
+            '/media/{id}',
+            [$mediaController, 'update'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'media.update'
+                ),
+            ]
+        );
+
+        $router->patch(
+            '/media/{id}',
+            [$mediaController, 'update'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'media.update'
+                ),
+            ]
+        );
+
+        $router->delete(
+            '/media/{id}',
+            [$mediaController, 'destroy'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'media.delete'
+                ),
+            ]
+        );
     });
 };
