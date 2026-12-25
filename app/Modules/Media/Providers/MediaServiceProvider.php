@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Media\Providers;
+
+use App\Core\Application;
+use App\Core\Providers\ServiceProvider;
+use App\Modules\Media\Repositories\MediaRepository;
+
+final class MediaServiceProvider implements ServiceProvider
+{
+    public function register(Application $app): void
+    {
+        $app->container()->bind(
+            MediaRepository::class,
+            MediaRepository::class
+        );
+    }
+
+    public function boot(Application $app): void
+    {
+    }
+}

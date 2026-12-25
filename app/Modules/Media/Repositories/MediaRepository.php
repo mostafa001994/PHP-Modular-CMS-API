@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Media\Repositories;
+
+use App\Core\Database\DatabaseManager;
+use App\Modules\Media\Models\Media;
+use InvalidArgumentException;
+use PDO;
+use RuntimeException;
+
+final class MediaRepository
+{
+    private const TABLE = 'media';
+
+    private const FILLABLE = [
+        'disk',
+        'path',
+        'original_name',
+        'file_name',
+        'mime_type',
+        'extension',
+        'size',
+        'title',
+        'alt_text',
+        'description',
+        'uploaded_by',
+    ];
+
+    public function __construct(
+        private readonly DatabaseManager $database
+    ) {
+    }
+
+    // Create a media record.
+    public function create(array $data): Media
+    {
+        $data = $this->prepareData($data);
+
+        $required = [
+            'disk',
+            'path',
+            'original_name',
+            'file_name',
+            'mime_type',
+            'extension',
+            'size',
+        ];
+
+        foreach ($required as $field) {
+            if (!array_key_exists($field, $data)) {
+                throw new InvalidArgumentException(
+                    "{$field} is required."
+                );
+            }
+        }
+
+        $statement = $this->database
+            ->connection()
+            ->prepare("
+                INSERT INTO " . self::TABLE . " (
+                    disk,
+                    path,
+                    original_name,
+                    file_name,
+                    mime_type,
+                    extension,
+                    size,
+                    title,
+                    alt_text,
+                    description,
+                    uploaded_by
+                ) VALUES (
+                    :disk,
+                    :path,
+                    :original_name,
+                    :file_name,
+                    :mime_type,
+                    :extension,
+                    :size,
+                    :title,
+                    :alt_text,
+                    :description,
+                    :uploaded_by
+                )
+            ");
+
+        $statement->execute([
+            'disk' => $data['disk'],
+            'path' => $data['path'],
+            'original_name' => $data['original_name'],
+            'file_name' => $data['file_name'],
+            'mime_type' => $data['mime_type'],
+            'extension' => $data['extension'],
+            'size' => $data['size'],
+            'title' => $data['title'] ?? null,
+            'alt_text' => $data['alt_text'] ?? null,
+            'description' => $data['description'] ?? null,
+            'uploaded_by' => $data['uploaded_by'] ?? null,
+        ]);
+
+        $id = $this->database
+            ->connection()
+            ->lastInsertId();
+
+        $media = $this->findById($id);
+
+        if ($media === null) {
+            throw new RuntimeException(
+                'Media was created but could not be retrieved.'
+            );
+        }
+
+        return $media;
+    }
+
+    // Find media by ID.
+    public function findById(int|string $id): ?Media
+    {
+        $id = $this->validateId($id);
+
+        $statement = $this->database
+            ->connection()
+            ->prepare("
+                SELECT *
+                FROM " . self::TABLE . "
+                WHERE id = :id
+                LIMIT 1
+            ");
+
+        $statement->execute([
+            'id' => $id,
+        ]);
+
+        $media = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $media === false
+            ? null
+            : new Media($media);
+    }
+
+    // Get paginated media records.
+    public function paginate(
+        int $perPage = 15,
+        int $page = 1
+    ): array {
+        if ($perPage < 1) {
+            throw new InvalidArgumentException(
+                'Per page must be greater than zero.'
+            );
+        }
+
+        if ($page < 1) {
+            throw new InvalidArgumentException(
+                'Page must be greater than zero.'
+            );
+        }
+
+        $connection = $this->database->connection();
+
+        $total = (int) $connection
+            ->query("SELECT COUNT(*) FROM " . self::TABLE)
+            ->fetchColumn();
+
+        $lastPage = max(
+            1,
+            (int) ceil($total / $perPage)
+        );
+
+        $currentPage = min($page, $lastPage);
+
+        $offset = ($currentPage - 1) * $perPage;
+
+        $statement = $connection->prepare("
+            SELECT *
+            FROM " . self::TABLE . "
+            ORDER BY id DESC
+            LIMIT :limit OFFSET :offset
+        ");
+
+        $statement->bindValue(
+            ':limit',
+            $perPage,
+            PDO::PARAM_INT
+        );
+
+        $statement->bindValue(
+            ':offset',
+            $offset,
+            PDO::PARAM_INT
+        );
+
+        $statement->execute();
+
+        $records = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return [
+            'data' => array_map(
+                fn(array $record): Media => new Media($record),
+                $records
+            ),
+            'current_page' => $currentPage,
+            'per_page' => $perPage,
+            'total' => $total,
+            'last_page' => $lastPage,
+        ];
+    }
+
+    // Delete a media record by ID.
+    public function delete(int|string $id): bool
+    {
+        $id = $this->validateId($id);
+
+        $statement = $this->database
+            ->connection()
+            ->prepare("
+                DELETE FROM " . self::TABLE . "
+                WHERE id = :id
+            ");
+
+        $statement->execute([
+            'id' => $id,
+        ]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    // Prepare and validate media data.
+    private function prepareData(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (!in_array($key, self::FILLABLE, true)) {
+                throw new InvalidArgumentException(
+                    "Field is not fillable: {$key}"
+                );
+            }
+        }
+
+        foreach ([
+            'disk',
+            'path',
+            'original_name',
+            'file_name',
+            'mime_type',
+            'extension',
+        ] as $field) {
+            if (
+                array_key_exists($field, $data)
+                && (
+                    !is_string($data[$field])
+                    || trim($data[$field]) === ''
+                )
+            ) {
+                throw new InvalidArgumentException(
+                    "{$field} must be a non-empty string."
+                );
+            }
+        }
+
+        if (isset($data['size'])) {
+            $size = filter_var(
+                $data['size'],
+                FILTER_VALIDATE_INT
+            );
+
+            if ($size === false || $size < 0) {
+                throw new InvalidArgumentException(
+                    'Size must be a non-negative integer.'
+                );
+            }
+
+            $data['size'] = $size;
+        }
+
+        if (isset($data['uploaded_by'])) {
+            $data['uploaded_by'] = $this->validateId(
+                $data['uploaded_by']
+            );
+        }
+
+        return $data;
+    }
+
+    // Validate a database ID.
+    private function validateId(int|string $id): int
+    {
+        $validated = filter_var(
+            $id,
+            FILTER_VALIDATE_INT
+        );
+
+        if ($validated === false || $validated < 1) {
+            throw new InvalidArgumentException(
+                'ID must be a positive integer.'
+            );
+        }
+
+        return $validated;
+    }
+}
