@@ -10,6 +10,7 @@ use App\Core\Database\MigrationCreator;
 use App\Core\Database\SeederManager;
 use App\Modules\Access\Services\RoleService;
 use App\Modules\Access\Services\UserAccessService;
+use App\Modules\Media\Services\MediaService;
 use App\Modules\User\Services\UserService;
 
 try {
@@ -46,6 +47,7 @@ try {
         || $command === 'migrate:rollback'
         || $command === 'db:seed'
         || $command === 'access:assign-super-admin'
+        || $command === 'media:cleanup'
     ) {
         $app = require __DIR__ . '/bootstrap/app.php';
 
@@ -53,6 +55,40 @@ try {
             throw new RuntimeException(
                 'Application bootstrap did not return an Application instance.'
             );
+        }
+
+        if ($command === 'media:cleanup') {
+            $hoursArgument = $argv[2] ?? '24';
+
+            $hours = filter_var(
+                $hoursArgument,
+                FILTER_VALIDATE_INT
+            );
+
+            if ($hours === false) {
+                throw new RuntimeException(
+                    'Cleanup hours must be a valid integer.'
+                );
+            }
+
+            $mediaService = $app->make(MediaService::class);
+
+            $result = $mediaService->cleanupOrphanedFiles($hours);
+
+            echo "Media cleanup completed.\n";
+            echo "Deleted files: {$result['deleted_count']}\n";
+            echo "Failed files: {$result['failed_count']}\n";
+
+            foreach ($result['deleted_files'] as $file) {
+                echo "  Deleted: {$file}\n";
+            }
+
+            foreach ($result['failed_files'] as $file) {
+                echo "  Failed: {$file['path']}\n";
+                echo "    Reason: {$file['message']}\n";
+            }
+
+            exit(0);
         }
 
         if ($command === 'access:assign-super-admin') {
@@ -184,6 +220,7 @@ try {
     echo "  migrate:rollback\n";
     echo "  db:seed [module]\n";
     echo "  access:assign-super-admin <mobile>\n";
+    echo "  media:cleanup [hours]\n";
 
     exit($command === null ? 0 : 1);
 } catch (Throwable $exception) {

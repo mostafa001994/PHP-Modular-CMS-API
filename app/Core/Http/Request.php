@@ -77,6 +77,20 @@ class Request
         return array_key_exists($key, $this->input());
     }
 
+    // Get a single uploaded file.
+    public function file(string $key): ?array
+    {
+        $file = $_FILES[$key] ?? null;
+
+        return is_array($file) ? $file : null;
+    }
+
+    // Get all uploaded files.
+    public function files(): array
+    {
+        return $_FILES;
+    }
+
     public function isJson(): bool
     {
         $contentType = $this->header('Content-Type', '');
@@ -182,3 +196,4 @@ class Request
         return $headers;
     }
 }
+
