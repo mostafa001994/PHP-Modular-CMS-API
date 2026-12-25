@@ -1,3 +1,4 @@
+
 <?php
 
 declare(strict_types=1);
@@ -75,6 +76,20 @@ class Request
     public function has(string $key): bool
     {
         return array_key_exists($key, $this->input());
+    }
+
+    // Get a single uploaded file.
+    public function file(string $key): ?array
+    {
+        $file = $_FILES[$key] ?? null;
+
+        return is_array($file) ? $file : null;
+    }
+
+    // Get all uploaded files.
+    public function files(): array
+    {
+        return $_FILES;
     }
 
     public function isJson(): bool
@@ -182,3 +197,4 @@ class Request
         return $headers;
     }
 }
+
