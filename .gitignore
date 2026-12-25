@@ -33,3 +33,5 @@ desktop.ini
 .tmp
 .bak
 .swp
+# Media uploads
+/storage/app/media/
