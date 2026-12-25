@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Media\Services;
 
 use App\Modules\Media\Contracts\StorageDriver;
+use App\Modules\Media\DTOs\MediaFilterDTO;
 use App\Modules\Media\Models\Media;
 use App\Modules\Media\Repositories\MediaRepository;
 use Throwable;
@@ -58,11 +59,26 @@ final class MediaService
             try {
                 $this->storage->delete($path);
             } catch (Throwable) {
-                // Preserve the original database or repository exception.
+                // Preserve the original repository exception.
             }
 
             throw $exception;
         }
+    }
+
+    // Get paginated media records.
+    public function paginate(MediaFilterDTO $dto): array
+    {
+        return $this->repository->paginate(
+            $dto->per_page,
+            $dto->page
+        );
+    }
+
+    // Find media by ID.
+    public function findById(int|string $id): ?Media
+    {
+        return $this->repository->findById($id);
     }
 
     // Validate optional media metadata.

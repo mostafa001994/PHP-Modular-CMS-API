@@ -28,6 +28,28 @@ return static function (
         $mediaController,
         $accessService
     ): void {
+        $router->get(
+            '/media',
+            [$mediaController, 'index'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'media.view'
+                ),
+            ]
+        );
+
+        $router->get(
+            '/media/{id}',
+            [$mediaController, 'show'],
+            [
+                new PermissionMiddleware(
+                    $accessService,
+                    'media.view'
+                ),
+            ]
+        );
+
         $router->post(
             '/media',
             [$mediaController, 'store'],
