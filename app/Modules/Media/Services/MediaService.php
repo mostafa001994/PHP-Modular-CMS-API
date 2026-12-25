@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Media\Services;
+
+use App\Modules\Media\Contracts\StorageDriver;
+use App\Modules\Media\Models\Media;
+use App\Modules\Media\Repositories\MediaRepository;
+use Throwable;
+
+final class MediaService
+{
+    public function __construct(
+        private readonly MediaRepository $repository,
+        private readonly StorageDriver $storage,
+        private readonly MediaFileValidator $validator
+    ) {
+    }
+
+    // Upload a file and create its media record.
+    public function upload(
+        array $file,
+        ?int $uploadedBy = null,
+        array $metadata = []
+    ): Media {
+        $validated = $this->validator->validate($file);
+
+        $this->validateMetadata($metadata);
+
+        $directory = date('Y/m');
+
+        $fileName = bin2hex(random_bytes(16))
+            . '.'
+            . $validated['extension'];
+
+        $path = $this->storage->storeUploadedFile(
+            $validated['temporary_path'],
+            $directory,
+            $fileName
+        );
+
+        try {
+            return $this->repository->create([
+                'disk' => 'local',
+                'path' => $path,
+                'original_name' => $validated['original_name'],
+                'file_name' => $fileName,
+                'mime_type' => $validated['mime_type'],
+                'extension' => $validated['extension'],
+                'size' => $validated['size'],
+                'title' => $metadata['title'] ?? null,
+                'alt_text' => $metadata['alt_text'] ?? null,
+                'description' => $metadata['description'] ?? null,
+                'uploaded_by' => $uploadedBy,
+            ]);
+        } catch (Throwable $exception) {
+            try {
+                $this->storage->delete($path);
+            } catch (Throwable) {
+                // Preserve the original database or repository exception.
+            }
+
+            throw $exception;
+        }
+    }
+
+    // Validate optional media metadata.
+    private function validateMetadata(array $metadata): void
+    {
+        $allowedFields = [
+            'title',
+            'alt_text',
+            'description',
+        ];
+
+        foreach ($metadata as $key => $value) {
+            if (!in_array($key, $allowedFields, true)) {
+                throw new \InvalidArgumentException(
+                    "Unsupported media metadata field: {$key}"
+                );
+            }
+
+            if ($value !== null && !is_string($value)) {
+                throw new \InvalidArgumentException(
+                    "{$key} must be a string or null."
+                );
+            }
+        }
+
+        $limits = [
+            'title' => 190,
+            'alt_text' => 255,
+        ];
+
+        foreach ($limits as $field => $limit) {
+            if (
+                isset($metadata[$field])
+                && strlen($metadata[$field]) > $limit
+            ) {
+                throw new \InvalidArgumentException(
+                    "{$field} must not exceed {$limit} bytes."
+                );
+            }
+        }
+    }
+}
