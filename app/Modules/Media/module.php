@@ -12,7 +12,7 @@ return [
         MediaServiceProvider::class,
     ],
 
-    'routes' => null,
+    'routes' => __DIR__ . '/Routes/api.php',
 
     'migrations' => __DIR__ . '/Migrations',
 ];
